@@ -77,15 +77,15 @@ checklist v2, atau mulai implementasi **Fase 1 (Fondasi Pustaka & Model Data)**.
 
 ## Versi 3 (Rencana Aktif — 5 Fase)
 
-Spec lengkap: `.scratch/workin-v3/spec.md` | Blueprint: [BLUEPRINT.pdf](BLUEPRINT.pdf).
+Spec induk: GitHub Issue **#1** (`.scratch/workin-v3/spec.md`) | Blueprint: [BLUEPRINT.pdf](BLUEPRINT.pdf).
 
-| Fase | Fokus | Status | Tiket |
+| Fase | Fokus | Status | Issue GitHub |
 |---|---|---|---|
-| Fase 1 | 8 kategori fungsional, gerakan Pull/Core/HIIT/Mobilitas, tangga progresi, figur animasi, migrasi data | [ ] | `.scratch/workin-v3/issues/01-pustaka-dan-model.md` |
-| Fase 2 | Mesin split & jadwal hari (Sen–Min), opsi mobilitas hari istirahat, catch-up, update Beranda & Latihan | [ ] | `.scratch/workin-v3/issues/02-split-dan-jadwal.md` |
-| Fase 3 | Pemutar pintar: ganti variasi cepat, HIIT Tabata/EMOM, Kiri/Kanan otomatis, tombol +/- & pencatatan PR | [ ] | `.scratch/workin-v3/issues/03-pemutar-pintar.md` |
-| Fase 4 | Navigasi 4 tab, tab Kalender in-app, ekspor/sinkron Kalender HP, notifikasi kontekstual + Smart Skip + streak | [ ] | `.scratch/workin-v3/issues/04-kalender-dan-notifikasi.md` |
-| Fase 5 | Progress tracker hybrid (streak, keseimbangan otot, tren bulanan, PR), backup/restore JSON, ikon & nama Workin, uji HP | [ ] | `.scratch/workin-v3/issues/05-progres-dan-polish.md` |
+| Fase 1 | 8 kategori fungsional, gerakan Pull/Core/HIIT/Mobilitas, tangga progresi, figur animasi, migrasi data | [ ] | [#3](https://github.com/MuhammadMirzaRalfie/Workin/issues/3) |
+| Fase 2 | Mesin split & jadwal hari (Sen–Min), opsi mobilitas hari istirahat, catch-up, update Beranda & Latihan | [ ] | [#4](https://github.com/MuhammadMirzaRalfie/Workin/issues/4) *(blocked by #3)* |
+| Fase 3 | Pemutar pintar: ganti variasi cepat, HIIT Tabata/EMOM, Kiri/Kanan otomatis, tombol +/- & pencatatan PR | [ ] | [#5](https://github.com/MuhammadMirzaRalfie/Workin/issues/5) *(blocked by #3)* |
+| Fase 4 | Navigasi 4 tab, tab Kalender in-app, ekspor/sinkron Kalender HP, notifikasi kontekstual + Smart Skip + streak | [ ] | [#6](https://github.com/MuhammadMirzaRalfie/Workin/issues/6) *(blocked by #4)* |
+| Fase 5 | Progress tracker hybrid (streak, keseimbangan otot, tren bulanan, PR), backup/restore JSON, ikon & nama Workin, uji HP | [ ] | [#7](https://github.com/MuhammadMirzaRalfie/Workin/issues/7) *(blocked by #5, #6)* |
 
 ---
 

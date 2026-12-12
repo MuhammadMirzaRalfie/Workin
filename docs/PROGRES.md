@@ -7,13 +7,22 @@ selesai satu sesi kerja.
 
 ## Ringkasan terakhir
 
-**23 Okt 2026**: v2 selesai di kode (F1, F2, F3, F4, F5, F7).
-`flutter analyze` bersih, **50 tes lolos**. Tampilan dicek lewat tangkapan
-layar dengan font asli (terang & gelap). **Belum di-build ke HP.**
+**12 Des 2026**: Rancangan **Workin v3** terkunci sejak 10 Des (8 kategori
+fungsional, split fleksibel, pemutar pintar, 4 tab + kalender in-app & ekspor
+kalender HP, notifikasi pintar, progress tracker hybrid, backup JSON, nama &
+ikon launcher). Blueprint ringkas ada di [BLUEPRINT.pdf](BLUEPRINT.pdf); spec &
+tiket kerja v3 ada di `.scratch/workin-v3/`.
+
+Status kode saat ini di akhir v2: `flutter analyze` bersih, **50 tes lolos**,
+dan **build APK release berhasil**
+(`build/app/outputs/flutter-apk/app-release.apk`, 22,4 MB) — **belum diuji di HP
+fisik**. Konfigurasi agent skills (`AGENTS.md`, `docs/agents/`, label triage)
+diarahkan ke GitHub Issues (`MuhammadMirzaRalfie/Workin`).
 
 Repo: https://github.com/MuhammadMirzaRalfie/Workin (branch `main`).
 
-Langkah berikutnya: build APK dan uji di HP (lihat "Perlu dicek di HP").
+Langkah berikutnya: pasang `app-release.apk` di HP Android untuk verifikasi sisa
+checklist v2, atau mulai implementasi **Fase 1 (Fondasi Pustaka & Model Data)**.
 
 ---
 
@@ -41,9 +50,9 @@ Langkah berikutnya: build APK dan uji di HP (lihat "Perlu dicek di HP").
 
 ### Perlu dicek di HP (setelah build)
 
-- [ ] Build Android lolos. Paket baru: `flutter_tts` 4.2.3,
-      `flutter_local_notifications` 19.5.0, `timezone`; desugaring diaktifkan
-      di `android/app/build.gradle.kts`.
+- [x] Build Android lolos (`app-release.apk`, 22,4 MB). Paket baru:
+      `flutter_tts` 4.2.3, `flutter_local_notifications` 19.5.0, `timezone`
+      0.10.1; desugaring aktif di `android/app/build.gradle.kts`.
 - [ ] Suara TTS bahasa Indonesia terdengar dan tidak terpotong. Jika HP belum
       punya suara Indonesia, unduh di Setelan → Bahasa → Text-to-speech.
 - [ ] Izin notifikasi muncul saat pengingat dinyalakan (Android 13+).
@@ -66,22 +75,29 @@ Langkah berikutnya: build APK dan uji di HP (lihat "Perlu dicek di HP").
 
 ---
 
-## Berikutnya (backlog)
+## Versi 3 (Rencana Aktif — 5 Fase)
 
-Urutan saran, paling bermanfaat dulu:
+Spec lengkap: `.scratch/workin-v3/spec.md` | Blueprint: [BLUEPRINT.pdf](BLUEPRINT.pdf).
 
-- [ ] **F6 Streak & kalender**: kalender bulanan hari latihan + rekor beruntun.
-- [ ] **Cadangan data**: ekspor/impor riwayat ke file JSON (ganti HP).
+| Fase | Fokus | Status | Tiket |
+|---|---|---|---|
+| Fase 1 | 8 kategori fungsional, gerakan Pull/Core/HIIT/Mobilitas, tangga progresi, figur animasi, migrasi data | [ ] | `.scratch/workin-v3/issues/01-pustaka-dan-model.md` |
+| Fase 2 | Mesin split & jadwal hari (Sen–Min), opsi mobilitas hari istirahat, catch-up, update Beranda & Latihan | [ ] | `.scratch/workin-v3/issues/02-split-dan-jadwal.md` |
+| Fase 3 | Pemutar pintar: ganti variasi cepat, HIIT Tabata/EMOM, Kiri/Kanan otomatis, tombol +/- & pencatatan PR | [ ] | `.scratch/workin-v3/issues/03-pemutar-pintar.md` |
+| Fase 4 | Navigasi 4 tab, tab Kalender in-app, ekspor/sinkron Kalender HP, notifikasi kontekstual + Smart Skip + streak | [ ] | `.scratch/workin-v3/issues/04-kalender-dan-notifikasi.md` |
+| Fase 5 | Progress tracker hybrid (streak, keseimbangan otot, tren bulanan, PR), backup/restore JSON, ikon & nama Workin, uji HP | [ ] | `.scratch/workin-v3/issues/05-progres-dan-polish.md` |
+
+---
+
+## Berikutnya (backlog pasca-v3)
+
+- [ ] **F8 Widget layar utama**: latihan hari ini + progres minggu ini.
 - [ ] **F9 Pengingat minum**: target harian, tombol "+1 gelas", notifikasi
       berkala. Bisa memakai ulang `ReminderScheduler`.
-- [ ] **F8 Widget layar utama**: latihan hari ini + progres minggu ini.
 - [ ] **F10 Penghitung langkah**: sensor HP, masuk ke kalori harian.
 - [ ] **F12 Health Connect**: kirim sesi latihan ke Google Fit/Samsung Health.
 - [ ] **F11 Catatan makan**: kalori masuk vs keluar; butuh database makanan
       Indonesia (paling besar).
-- [ ] Pengingat pintar: lewati notifikasi jika hari itu sudah latihan (butuh
-      kerja latar belakang).
-- [ ] Ganti nama aplikasi di launcher (masih `home_workout`) dan ikon app.
 
 ## Log sesi
 
@@ -90,3 +106,5 @@ Urutan saran, paling bermanfaat dulu:
 | 22 Okt 2026 | v1, redesign, mode gelap, figur semua gerakan |
 | 23 Okt 2026 | Dokumen rancangan & progres; v2: F1, F2, F3, F4, F5, F7 + 29 tes baru |
 | 23 Okt 2026 | Git + push ke GitHub (Workin), README dengan 11 tangkapan layar |
+| 10 Des 2026 | Brainstorming & kunci rancangan v3, setup `AGENTS.md` + `docs/agents/`, buat spec/tiket v3 & `docs/BLUEPRINT.pdf` |
+| 12 Des 2026 | Pindah issue tracker agent skills ke GitHub Issues + buat label triage; pasang Android SDK & build APK release lolos (22,4 MB) |

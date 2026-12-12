@@ -73,6 +73,7 @@ lib/
 docs/
   RANCANGAN.md   rancangan & keputusan teknis
   PROGRES.md     progres pengerjaan & backlog
+  agents/        konfigurasi issue tracker, label triage, dan domain docs
 ```
 
 ## Rujukan utama

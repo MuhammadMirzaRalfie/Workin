@@ -185,7 +185,72 @@ progresif) adalah inti model progresi ACSM.
 
 ---
 
+## Versi 3 (Rancangan Terkunci)
+
+Fokus v3: variasi latihan lebih jelas, jadwal harian fleksibel berbasis split,
+kalender + notifikasi pintar, pelacakan progres hybrid (sesi + PR/progresi),
+dan polish kualitas rilis. Tetap **offline-first (tanpa akun/server)** dan
+**fokus Android**.
+
+### V3-1. Pustaka 8 Kategori Fungsional & Tangga Progresi
+- **Alat:** Tanpa alat khusus + perabot rumah umum (kursi kokoh, tepi meja/kusen
+  pintu, handuk, dinding).
+- **Kategori (`BodyFocus` baru):** `Full Body`, `Upper`, `Lower`, `Push`
+  (dada/bahu/trisep), `Pull` (punggung/bisep), `Core` (perut/obliques/punggung
+  bawah/stabilitas), `HIIT & Kardio`, `Mobilitas & Pemulihan`.
+- **Tangga progresi (*leverage ladder*):** Tiap pola gerak utama (push, pull,
+  squat/lunge, hinge, core) terhubung ke variasi lebih ringan & lebih berat,
+  dilengkapi figur animasi untuk seluruh gerakan baru.
+- **Migrasi:** ID & kategori lama dipetakan aman agar riwayat v1/v2 tetap utuh.
+
+### V3-2. Mesin Split & Jadwal Harian Fleksibel
+- Pengguna memilih **gaya split** (*Full Body*, *Upper/Lower*, *Push/Pull/Legs*,
+  *Hybrid Kekuatan + HIIT/Core*, atau *Custom*) dan memetakan ke hari pilihan
+  (Sen–Min).
+- **Hari istirahat:** menawarkan sesi opsional *Mobilitas & Pemulihan* 10–15 mnt.
+- **Fleksibel terlewat:** sesi yang terlewat dapat dikerjakan keesokan harinya
+  (*catch-up*) atau dilewati tanpa merusak jadwal minggu berjalan.
+
+### V3-3. Pemutar Latihan Pintar (*Workout Player*)
+- **Ganti variasi cepat:** 1 ketukan di tengah sesi untuk turun (lebih ringan)
+  atau naik (lebih berat) mengikuti tangga progresi gerakan.
+- **Format interval & unilateral:** dukungan mode *Tabata/EMOM* untuk HIIT,
+  serta pembagian otomatis sisi **Kiri → transisi singkat → Kanan** pada gerakan
+  satu sisi berdurasi.
+- **Catat repetisi cepat (`+/-`):** opsional, default otomatis terisi target
+  agar layar tetap bersih saat napas ngos-ngosan.
+
+### V3-4. Navigasi 4 Tab, Kalender In-App & Sinkron Kalender HP
+- **Navigasi bawah:** `Beranda` · `Latihan` · `Kalender` · `Progres`.
+- **Kalender In-App:** tampilan bulanan berisi riwayat selesai (indikator
+  kategori), jadwal split mendatang, dan hari istirahat/mobilitas; ketuk tanggal
+  untuk lihat detail atau langsung mulai latihan hari itu.
+- **Ekspor/Sinkron Kalender HP (offline):** tambahkan jadwal ke Android Calendar
+  / Google Calendar lokal lewat Android Calendar Intent atau ekspor `.ics`
+  (tanpa login/OAuth, menjaga kompatibilitas Kotlin 1.8.22 & AGP 8.7).
+
+### V3-5. Notifikasi Pintar (*Smart Local Notifications*)
+- **Kontekstual:** menyebut nama & durasi latihan yang dijadwalkan hari itu
+  (atau ajakan mobilitas di hari istirahat).
+- **Smart Skip:** jadwal dibuat per tanggal 7–14 hari ke depan; saat sesi hari
+  ini selesai, ID notifikasi hari ini langsung dibatalkan otomatis (tanpa
+  *background worker* berat).
+- **Pengingat jaga streak (opsional):** toggle pengingat malam jika jadwal hari
+  ini belum selesai.
+
+### V3-6. Progress Tracker Hybrid & Polish Wajib
+- **Analitik sesi:** *current & best streak*, tren mingguan & bulanan,
+  keseimbangan kategori otot (Push/Pull/Lower/Core/HIIT/Mobilitas), berat badan.
+- **Progres gerakan ringan:** *Personal Record* (PR repetisi terbanyak / tahan
+  terlama) & posisi pada tangga progresi gerakan.
+- **Backup & Restore JSON lokal:** ekspor/impor seluruh data aplikasi ke file
+  JSON (riwayat, PR, jadwal, latihan buatan, berat badan, pengaturan).
+- **Identitas aplikasi:** ganti nama launcher dari `home_workout` menjadi
+  **Workin** + ikon aplikasi khusus.
+
+---
+
 ## Ditunda (lihat PROGRES.md)
 
-F6 streak & kalender, F8 widget layar utama, F9 pengingat minum, F10
-penghitung langkah, F11 catatan makan, F12 Health Connect, git, cadangan data.
+F8 widget layar utama, F9 pengingat minum, F10 penghitung langkah, F11 catatan
+makan, F12 Health Connect.

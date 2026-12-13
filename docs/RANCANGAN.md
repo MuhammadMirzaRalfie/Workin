@@ -42,11 +42,11 @@ layar yang ramai sampai susah dibaca saat napas ngos-ngosan.
 
 | Folder | Isi |
 |---|---|
-| `lib/models` | Data murni: gerakan, program, sesi, rencana 4 minggu, latihan buatan, berat badan |
-| `lib/data` | Pustaka gerakan & program berbasis riset, pose figur |
-| `lib/services` | Logika tanpa UI: timer latihan, kalori, statistik, isyarat suara, saran level, rencana 4 minggu, pengingat |
-| `lib/state` | `AppState`: penyimpanan & pengaturan |
-| `lib/screens`, `lib/widgets` | Tampilan |
+| `lib/models` | Data murni: gerakan + tangga progresi, program, sesi + rekor PR, rencana split 4 minggu, latihan buatan, berat badan |
+| `lib/data` | Pustaka 72 gerakan & 28 program berbasis riset (8 kategori), pose figur animasi |
+| `lib/services` | Logika tanpa UI: timer pintar (HIIT/unilateral/variasi), PR tracker, kalori, statistik hybrid, isyarat suara, saran level, mesin split, ekspor `.ics`/Kalender, pengingat pintar, backup JSON |
+| `lib/state` | `AppState`: penyimpanan lokal, migrasi skema (`schemaVersion = 3`) & pengaturan |
+| `lib/screens`, `lib/widgets` | Tampilan 4 tab (`Beranda`, `Latihan`, `Kalender`, `Progres`) & komponen |
 
 Layanan yang menyentuh platform (suara, notifikasi) diberi antarmuka
 (`Speaker`, `ReminderScheduler`) dengan versi senyap untuk tes. `AppState`
@@ -185,12 +185,24 @@ progresif) adalah inti model progresi ACSM.
 
 ---
 
-## Versi 3 (Rancangan Terkunci)
+## Versi 3 (Selesai)
 
-Fokus v3: variasi latihan lebih jelas, jadwal harian fleksibel berbasis split,
-kalender + notifikasi pintar, pelacakan progres hybrid (sesi + PR/progresi),
-dan polish kualitas rilis. Tetap **offline-first (tanpa akun/server)** dan
-**fokus Android**.
+Fokus v3: variasi latihan lebih jelas (8 kategori, 72 gerakan, 28 program),
+jadwal harian fleksibel berbasis split, pemutar pintar + PR, kalender 4 tab +
+notifikasi pintar, pelacakan progres hybrid, backup JSON, dan identitas rilis
+**Workin**. Tetap **offline-first (tanpa akun/server)**, **fokus Android**, dan
+mengikuti standar desain anti-slop "resep gerak" (palet 8 kategori nol-ungu,
+kartu border 1px maksimal 2 lapis, tepi horizontal konsisten 20px, target
+sentuh ≥44–48dp, mode terang & gelap).
+
+Catatan teknis v3:
+- `schemaVersion = 3` di `AppState` memigrasi kategori lama (`chest` → `push`,
+  `abs` → `core`, `legs` → `lower`) secara otomatis tanpa kehilangan data v1/v2.
+- Ekspor Kalender HP dan berbagi file `.ics` / JSON memanfaatkan
+  `MethodChannel` ringan di `MainActivity.kt` yang kompatibel penuh dengan
+  Kotlin 1.8.22 & AGP 8.7 tanpa menambah plugin eksternal berat.
+- Identitas Android diperbarui ke label **Workin** + adaptive icon
+  (`mipmap-anydpi-v26/ic_launcher.xml` + fallback PNG `mdpi`–`xxxhdpi`).
 
 ### V3-1. Pustaka 8 Kategori Fungsional & Tangga Progresi
 - **Alat:** Tanpa alat khusus + perabot rumah umum (kursi kokoh, tepi meja/kusen

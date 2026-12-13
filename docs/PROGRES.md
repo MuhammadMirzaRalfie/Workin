@@ -88,8 +88,6 @@ Spec induk: GitHub Issue **#1** (`.scratch/workin-v3/spec.md`) | Blueprint: [BLU
 - Grafik berat hanya menampilkan label titik terakhir. Sentuh dan geser untuk
   melihat nilai titik lain.
 - Sesi lama tidak dihitung ulang kalorinya saat berat berubah.
-- Figur: push-up lebar/diamond terlihat sama dengan push-up biasa; Y-T raise
-  hanya fase Y; pike push-up kaki di kursi memakai figur pike biasa.
 
 ---
 

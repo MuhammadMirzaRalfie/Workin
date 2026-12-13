@@ -23,6 +23,25 @@ const _monthNames = [
   'Des',
 ];
 
+const _monthFullNames = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+];
+
+/// Contoh: "Desember 2026".
+String formatMonthYear(DateTime d) =>
+    '${_monthFullNames[d.month - 1]} ${d.year}';
+
 /// Inisial hari Senin–Minggu untuk label grafik.
 const dayInitials = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
 

@@ -24,7 +24,7 @@ class VoiceSetting extends StatelessWidget {
   }
 }
 
-/// Pengingat latihan mingguan: nyala/mati, jam, dan hari.
+/// Pengingat latihan pintar: jadwal kontekstual, Smart Skip, & pengingat streak.
 class ReminderSetting extends StatefulWidget {
   const ReminderSetting({super.key});
 
@@ -45,11 +45,17 @@ class _ReminderSettingState extends State<ReminderSetting> {
     await state.setReminder(current.copyWith(enabled: enabled));
   }
 
-  Future<void> _pickTime(ReminderSettings current) async {
+  Future<void> _pickTime(
+    ReminderSettings current, {
+    required bool isStreak,
+  }) async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay(hour: current.hour, minute: current.minute),
-      helpText: 'Jam pengingat',
+      initialTime: TimeOfDay(
+        hour: isStreak ? current.streakHour : current.hour,
+        minute: isStreak ? current.streakMinute : current.minute,
+      ),
+      helpText: isStreak ? 'Jam pengingat streak' : 'Jam pengingat',
       builder:
           (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
@@ -57,9 +63,14 @@ class _ReminderSettingState extends State<ReminderSetting> {
           ),
     );
     if (picked == null || !mounted) return;
-    await AppScope.read(
-      context,
-    ).setReminder(current.copyWith(hour: picked.hour, minute: picked.minute));
+    final next =
+        isStreak
+            ? current.copyWith(
+              streakHour: picked.hour,
+              streakMinute: picked.minute,
+            )
+            : current.copyWith(hour: picked.hour, minute: picked.minute);
+    await AppScope.read(context).setReminder(next);
   }
 
   void _toggleDay(ReminderSettings current, int day) {
@@ -69,9 +80,17 @@ class _ReminderSettingState extends State<ReminderSetting> {
     AppScope.read(context).setReminder(current.copyWith(weekdays: days));
   }
 
+  Future<void> _toggleStreak(ReminderSettings current, bool enabled) async {
+    await AppScope.read(
+      context,
+    ).setReminder(current.copyWith(streakReminderEnabled: enabled));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final r = AppScope.of(context).reminder;
+    final state = AppScope.of(context);
+    final r = state.reminder;
+    final p = context.palette;
     final textTheme = Theme.of(context).textTheme;
     final days = [
       for (var d = 1; d <= 7; d++)
@@ -87,7 +106,7 @@ class _ReminderSettingState extends State<ReminderSetting> {
           subtitle: Text(
             r.enabled
                 ? '$days, pukul ${formatTime(r.hour, r.minute)}'
-                : 'Notifikasi di hari dan jam pilihanmu',
+                : 'Notifikasi kontekstual di hari dan jam pilihanmu',
           ),
           value: r.enabled,
           onChanged: (v) => _toggle(r, v),
@@ -101,33 +120,85 @@ class _ReminderSettingState extends State<ReminderSetting> {
             ),
           ),
         if (r.enabled) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
+          Text(
+            'Otomatis dilewati jika kamu sudah selesai latihan hari itu.',
+            style: textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: Text('Jam', style: textTheme.bodyMedium)),
+              Expanded(child: Text('Jam latihan', style: textTheme.bodyMedium)),
               TextButton(
-                onPressed: () => _pickTime(r),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                ),
+                onPressed: () => _pickTime(r, isStreak: false),
                 child: Text(
                   formatTime(r.hour, r.minute),
-                  style: numeralStyle(24, color: context.palette.matrasTeks),
+                  style: numeralStyle(24, color: p.matrasTeks),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Wrap(
-            spacing: 6,
-            runSpacing: 6,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (var d = 1; d <= 7; d++)
                 FilterChip(
                   label: Text(dayShortNames[d - 1]),
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
                   showCheckmark: false,
                   selected: r.weekdays.contains(d),
                   onSelected: (_) => _toggleDay(r, d),
                 ),
             ],
           ),
+          if (state.plan != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Saat program 4 minggu aktif, pengingat mengikuti hari jadwal splitmu.',
+              style: textTheme.bodySmall,
+            ),
+          ],
+          const SizedBox(height: 16),
+          const Divider(),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Pengingat jaga streak'),
+            subtitle: Text(
+              r.streakReminderEnabled
+                  ? 'Pukul ${formatTime(r.streakHour, r.streakMinute)} jika jadwal hari ini belum selesai'
+                  : 'Pengingat malam opsional di hari jadwal latihan',
+            ),
+            value: r.streakReminderEnabled,
+            onChanged: (v) => _toggleStreak(r, v),
+          ),
+          if (r.streakReminderEnabled) ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Jam malam', style: textTheme.bodyMedium),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: () => _pickTime(r, isStreak: true),
+                  child: Text(
+                    formatTime(r.streakHour, r.streakMinute),
+                    style: numeralStyle(24, color: p.matrasTeks),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ],
     );

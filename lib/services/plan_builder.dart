@@ -72,6 +72,19 @@ List<BodyFocus> splitForStyle(
 WorkoutProgram mobilityProgramFor(Level level, {int week = 1}) =>
     _baseFor(BodyFocus.mobility, level, week);
 
+/// Program rotasi harian bawaan sesuai [level] ketika tidak ada rencana aktif.
+WorkoutProgram dailyRotationProgramFor(DateTime date, Level level) {
+  final day = startOfDay(date);
+  final dayNumber =
+      DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+  final candidates = [
+    for (final p in workoutPrograms)
+      if (p.level == level) p,
+  ];
+  return candidates[dayNumber % candidates.length];
+}
+
 /// Perubahan takaran per minggu, contoh "+1 putaran". Kosong = takaran dasar.
 String weekChange(int week) => switch (week) {
   2 => 'Istirahat lebih singkat',

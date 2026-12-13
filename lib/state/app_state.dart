@@ -209,6 +209,7 @@ class AppState extends ChangeNotifier {
     await _prefs.setInt(_targetKey, weeklyTargetDays);
     if (weightChanged) await _persistWeight();
     await _persistLevel();
+    if (reminder.enabled) await syncReminders();
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -246,6 +247,7 @@ class AppState extends ChangeNotifier {
     _changeLevel(level);
     notifyListeners();
     await _persistLevel();
+    if (reminder.enabled) await syncReminders();
   }
 
   /// Saran naik/turun level dari penilaian sesi terakhir, jika ada.
@@ -276,6 +278,9 @@ class AppState extends ChangeNotifier {
     _sessions = [session, ..._sessions];
     notifyListeners();
     await _saveSessions();
+    if (planDateKey(session.startedAt) == planDateKey(now)) {
+      await reminders.cancelForDate(startOfDay(now));
+    }
   }
 
   Future<void> deleteSession(String id) async {
@@ -327,6 +332,7 @@ class AppState extends ChangeNotifier {
     );
     notifyListeners();
     await _prefs.setString(_planKey, jsonEncode(_plan!.toJson()));
+    if (reminder.enabled) await syncReminders();
   }
 
   /// Tandai sesi terlewat pada [date] sebagai dilewati agar tidak muncul lagi
@@ -339,12 +345,14 @@ class AppState extends ChangeNotifier {
     _plan = updated;
     notifyListeners();
     await _prefs.setString(_planKey, jsonEncode(_plan!.toJson()));
+    if (reminder.enabled) await syncReminders();
   }
 
   Future<void> stopPlan() async {
     _plan = null;
     notifyListeners();
     await _prefs.remove(_planKey);
+    if (reminder.enabled) await syncReminders();
   }
 
   PlanStatus? get planStatus =>
@@ -389,12 +397,30 @@ class AppState extends ChangeNotifier {
 
   // ---------------- Pengingat ----------------
 
+  /// Hitung rencana notifikasi pintar untuk [horizonDays] hari ke depan.
+  List<ScheduledReminder> buildReminderPlan({int horizonDays = 14}) =>
+      buildSmartReminderPlan(
+        settings: reminder,
+        now: now,
+        level: _level,
+        plan: _plan,
+        sessions: _sessions,
+        horizonDays: horizonDays,
+      );
+
+  /// Pasang ulang seluruh jadwal notifikasi pintar berdasarkan state saat ini.
+  Future<void> syncReminders({int horizonDays = 14}) async {
+    final settings = reminder;
+    final scheduled = buildReminderPlan(horizonDays: horizonDays);
+    await reminders.apply(settings, plan: scheduled);
+  }
+
   /// Simpan dan pasang ulang jadwal pengingat.
   Future<void> setReminder(ReminderSettings settings) async {
     _reminder = settings;
     notifyListeners();
     await _prefs.setString(_reminderKey, jsonEncode(settings.toJson()));
-    await reminders.apply(settings);
+    await syncReminders();
   }
 
   // ---------------- Berat badan ----------------
@@ -423,16 +449,13 @@ class AppState extends ChangeNotifier {
 
   // ---------------- Ringkasan ----------------
 
+  /// Program rotasi harian untuk tanggal tertentu sesuai level pengguna.
+  WorkoutProgram programForDate(DateTime date) =>
+      dailyRotationProgramFor(date, _level);
+
   /// Program sesuai level digilir per hari, supaya bagian tubuh yang dilatih
   /// bergantian tanpa perlu memilih.
-  WorkoutProgram get todaysProgram {
-    final day = startOfDay(now);
-    final dayNumber =
-        DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/
-        Duration.millisecondsPerDay;
-    final candidates = workoutPrograms.where((p) => p.level == _level).toList();
-    return candidates[dayNumber % candidates.length];
-  }
+  WorkoutProgram get todaysProgram => programForDate(now);
 
   ActivityTotal get today {
     final start = startOfDay(now);

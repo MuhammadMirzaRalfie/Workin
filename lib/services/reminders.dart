@@ -2,36 +2,81 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Jadwal pengingat latihan mingguan.
+import '../models/exercise.dart';
+import '../models/training_plan.dart';
+import '../models/workout_session.dart';
+import 'plan_builder.dart';
+import 'stats.dart';
+
+/// Jenis notifikasi pintar yang dijadwalkan untuk suatu tanggal.
+enum ReminderKind { workout, streak }
+
+/// ID notifikasi deterministik untuk pengingat latihan harian (mis. `20261213`).
+int workoutNotificationId(DateTime date) =>
+    date.year * 10000 + date.month * 100 + date.day;
+
+/// ID notifikasi deterministik untuk pengingat jaga streak (mis. `30261213`).
+int streakNotificationId(DateTime date) =>
+    workoutNotificationId(date) + 10000000;
+
+/// Satu item notifikasi terjadwal hasil perencanaan murni [buildSmartReminderPlan].
+class ScheduledReminder {
+  const ScheduledReminder({
+    required this.id,
+    required this.kind,
+    required this.date,
+    required this.scheduledAt,
+    required this.title,
+    required this.body,
+    required this.programId,
+    required this.durationMinutes,
+  });
+
+  final int id;
+  final ReminderKind kind;
+  final DateTime date;
+  final DateTime scheduledAt;
+  final String title;
+  final String body;
+  final String programId;
+  final int durationMinutes;
+}
+
+/// Jadwal pengingat latihan mingguan & pengingat jaga streak malam.
 class ReminderSettings {
   const ReminderSettings({
     required this.enabled,
     required this.hour,
     required this.minute,
     required this.weekdays,
+    this.streakReminderEnabled = false,
+    this.streakHour = 20,
+    this.streakMinute = 0,
   });
 
   /// Hari bawaan mengikuti target mingguan, dengan jeda di antaranya.
-  factory ReminderSettings.defaultsFor(int weeklyTargetDays) =>
-      ReminderSettings(
-        enabled: false,
-        hour: 17,
-        minute: 0,
-        weekdays: switch (weeklyTargetDays) {
-          <= 1 => {DateTime.wednesday},
-          2 => {DateTime.tuesday, DateTime.friday},
-          3 => {DateTime.monday, DateTime.wednesday, DateTime.friday},
-          4 => {
-            DateTime.monday,
-            DateTime.tuesday,
-            DateTime.thursday,
-            DateTime.friday,
-          },
-          5 => {for (var d = DateTime.monday; d <= DateTime.friday; d++) d},
-          6 => {for (var d = DateTime.monday; d <= DateTime.saturday; d++) d},
-          _ => {for (var d = DateTime.monday; d <= DateTime.sunday; d++) d},
-        },
-      );
+  factory ReminderSettings.defaultsFor(int weeklyTargetDays) => ReminderSettings(
+    enabled: false,
+    hour: 17,
+    minute: 0,
+    weekdays: switch (weeklyTargetDays) {
+      <= 1 => {DateTime.wednesday},
+      2 => {DateTime.tuesday, DateTime.friday},
+      3 => {DateTime.monday, DateTime.wednesday, DateTime.friday},
+      4 => {
+        DateTime.monday,
+        DateTime.tuesday,
+        DateTime.thursday,
+        DateTime.friday,
+      },
+      5 => {for (var d = DateTime.monday; d <= DateTime.friday; d++) d},
+      6 => {for (var d = DateTime.monday; d <= DateTime.saturday; d++) d},
+      _ => {for (var d = DateTime.monday; d <= DateTime.sunday; d++) d},
+    },
+    streakReminderEnabled: false,
+    streakHour: 20,
+    streakMinute: 0,
+  );
 
   final bool enabled;
   final int hour;
@@ -40,16 +85,27 @@ class ReminderSettings {
   /// 1 = Senin … 7 = Minggu (sama dengan [DateTime.weekday]).
   final Set<int> weekdays;
 
+  /// Aktifkan pengingat malam opsional untuk menjaga streak di hari terjadwal.
+  final bool streakReminderEnabled;
+  final int streakHour;
+  final int streakMinute;
+
   ReminderSettings copyWith({
     bool? enabled,
     int? hour,
     int? minute,
     Set<int>? weekdays,
+    bool? streakReminderEnabled,
+    int? streakHour,
+    int? streakMinute,
   }) => ReminderSettings(
     enabled: enabled ?? this.enabled,
     hour: hour ?? this.hour,
     minute: minute ?? this.minute,
     weekdays: weekdays ?? this.weekdays,
+    streakReminderEnabled: streakReminderEnabled ?? this.streakReminderEnabled,
+    streakHour: streakHour ?? this.streakHour,
+    streakMinute: streakMinute ?? this.streakMinute,
   );
 
   Map<String, dynamic> toJson() => {
@@ -57,15 +113,178 @@ class ReminderSettings {
     'hour': hour,
     'minute': minute,
     'weekdays': (weekdays.toList()..sort()),
+    'streakReminderEnabled': streakReminderEnabled,
+    'streakHour': streakHour,
+    'streakMinute': streakMinute,
   };
 
+  /// Kompatibel penuh dengan JSON [ReminderSettings] lama tanpa field streak.
   factory ReminderSettings.fromJson(Map<String, dynamic> json) =>
       ReminderSettings(
-        enabled: json['enabled'] as bool,
-        hour: json['hour'] as int,
-        minute: json['minute'] as int,
-        weekdays: {for (final d in json['weekdays'] as List<dynamic>) d as int},
+        enabled: json['enabled'] as bool? ?? false,
+        hour: (json['hour'] as num?)?.toInt() ?? 17,
+        minute: (json['minute'] as num?)?.toInt() ?? 0,
+        weekdays: {
+          for (final d in (json['weekdays'] as List<dynamic>? ?? const []))
+            (d as num).toInt(),
+        },
+        streakReminderEnabled: json['streakReminderEnabled'] as bool? ?? false,
+        streakHour: (json['streakHour'] as num?)?.toInt() ?? 20,
+        streakMinute: (json['streakMinute'] as num?)?.toInt() ?? 0,
       );
+}
+
+/// Fungsi murni untuk menghitung daftar notifikasi pintar 7–14 hari ke depan.
+///
+/// - Menggunakan [TrainingPlan] aktif (termasuk progresi minggu & catch-up),
+///   atau jatuh ke program rotasi harian jika tidak ada rencana aktif.
+/// - Menerapkan **Smart Skip**: tanggal yang sudah memiliki sesi selesai
+///   otomatis dilewati (baik notifikasi utama maupun pengingat streak).
+/// - Jika [ReminderSettings.streakReminderEnabled] aktif, menjadwalkan
+///   notifikasi malam khusus hari latihan terjadwal yang belum selesai.
+List<ScheduledReminder> buildSmartReminderPlan({
+  required ReminderSettings settings,
+  required DateTime now,
+  required Level level,
+  TrainingPlan? plan,
+  List<WorkoutSession> sessions = const [],
+  int horizonDays = 14,
+}) {
+  if (!settings.enabled || horizonDays <= 0) return const [];
+
+  final effectiveHorizon = horizonDays.clamp(1, 30);
+  final today = startOfDay(now);
+  final endDay = DateTime(
+    today.year,
+    today.month,
+    today.day + effectiveHorizon - 1,
+  );
+
+  final completedDays = {for (final s in sessions) planDateKey(s.startedAt)};
+
+  final scheduledByDate = <String, ScheduledDay>{};
+  if (plan != null) {
+    final range = scheduledDaysForRange(
+      plan,
+      sessions,
+      today,
+      endDay,
+      now: now,
+    );
+    for (final day in range) {
+      scheduledByDate[planDateKey(day.date)] = day;
+    }
+  }
+
+  final items = <ScheduledReminder>[];
+
+  for (var i = 0; i < effectiveHorizon; i++) {
+    final day = DateTime(today.year, today.month, today.day + i);
+    final key = planDateKey(day);
+
+    // Smart Skip: sudah menyelesaikan sesi pada tanggal ini.
+    if (completedDays.contains(key)) continue;
+
+    final dayPlan = scheduledByDate[key];
+    WorkoutProgram? program;
+    var isScheduledWorkoutDay = false;
+    var isMobilityOnly = false;
+    var isMissedCatchUp = false;
+    int? weekNumber;
+
+    if (dayPlan != null && !dayPlan.isOutsidePlan) {
+      switch (dayPlan.status) {
+        case DayPlanStatus.completed:
+          continue;
+        case DayPlanStatus.workout:
+          program = dayPlan.program;
+          isScheduledWorkoutDay = program != null;
+          weekNumber = dayPlan.weekNumber;
+        case DayPlanStatus.missedCatchUp:
+          program = dayPlan.program;
+          isScheduledWorkoutDay = program != null;
+          isMissedCatchUp = true;
+          weekNumber = dayPlan.weekNumber;
+        case DayPlanStatus.restMobility:
+          if (dayPlan.mobilityProgram != null &&
+              settings.weekdays.contains(day.weekday)) {
+            program = dayPlan.mobilityProgram;
+            isMobilityOnly = true;
+            weekNumber = dayPlan.weekNumber;
+          }
+      }
+    } else if (settings.weekdays.contains(day.weekday)) {
+      program = dailyRotationProgramFor(day, level);
+      isScheduledWorkoutDay = true;
+    }
+
+    if (program == null) continue;
+
+    final minutes = program.totalMinutes;
+    final workoutAt = DateTime(
+      day.year,
+      day.month,
+      day.day,
+      settings.hour,
+      settings.minute,
+    );
+
+    if (workoutAt.isAfter(now)) {
+      final title =
+          isMobilityOnly
+              ? 'Pemulihan: ${program.name} ($minutes mnt)'
+              : 'Waktunya ${program.name} ($minutes mnt)';
+      final body =
+          isMobilityOnly
+              ? 'Hari istirahat · Mobilitas ringan agar tubuh lebih rileks.'
+              : isMissedCatchUp
+              ? 'Sesi terlewat minggu $weekNumber · ${program.focus.label}. Ketuk untuk mulai.'
+              : weekNumber != null
+              ? 'Minggu $weekNumber · ${program.focus.label}. Ketuk untuk mulai.'
+              : 'Fokus ${program.focus.label} · ${program.level.label}. Ketuk untuk mulai.';
+
+      items.add(
+        ScheduledReminder(
+          id: workoutNotificationId(day),
+          kind: ReminderKind.workout,
+          date: day,
+          scheduledAt: workoutAt,
+          title: title,
+          body: body,
+          programId: program.id,
+          durationMinutes: minutes,
+        ),
+      );
+    }
+
+    if (isScheduledWorkoutDay && settings.streakReminderEnabled) {
+      final streakAt = DateTime(
+        day.year,
+        day.month,
+        day.day,
+        settings.streakHour,
+        settings.streakMinute,
+      );
+      if (streakAt.isAfter(now)) {
+        items.add(
+          ScheduledReminder(
+            id: streakNotificationId(day),
+            kind: ReminderKind.streak,
+            date: day,
+            scheduledAt: streakAt,
+            title: 'Jaga streak latihanmu',
+            body:
+                '${program.name} ($minutes mnt) belum selesai hari ini. '
+                'Masih ada waktu untuk mulai.',
+            programId: program.id,
+            durationMinutes: minutes,
+          ),
+        );
+      }
+    }
+  }
+
+  return items;
 }
 
 /// Pemasang notifikasi. Dipisah supaya tes tidak butuh plugin.
@@ -73,8 +292,14 @@ abstract class ReminderScheduler {
   /// Minta izin notifikasi (Android 13+). true jika diizinkan.
   Future<bool> requestPermission();
 
-  /// Ganti semua jadwal dengan [settings].
-  Future<void> apply(ReminderSettings settings);
+  /// Ganti semua jadwal dengan [settings] dan daftar notifikasi pintar [plan].
+  Future<void> apply(
+    ReminderSettings settings, {
+    List<ScheduledReminder> plan = const [],
+  });
+
+  /// Smart Skip: batalkan notifikasi latihan & streak untuk tanggal [date].
+  Future<void> cancelForDate(DateTime date);
 }
 
 class NoopReminderScheduler implements ReminderScheduler {
@@ -84,21 +309,38 @@ class NoopReminderScheduler implements ReminderScheduler {
   Future<bool> requestPermission() async => true;
 
   @override
-  Future<void> apply(ReminderSettings settings) async {}
+  Future<void> apply(
+    ReminderSettings settings, {
+    List<ScheduledReminder> plan = const [],
+  }) async {}
+
+  @override
+  Future<void> cancelForDate(DateTime date) async {}
 }
 
-/// Notifikasi lokal mingguan lewat flutter_local_notifications.
+/// Notifikasi lokal pintar lewat flutter_local_notifications.
 class LocalReminderScheduler implements ReminderScheduler {
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _ready = false;
 
-  static const _details = NotificationDetails(
+  static const _workoutDetails = NotificationDetails(
     android: AndroidNotificationDetails(
       'pengingat_latihan',
       'Pengingat latihan',
-      channelDescription: 'Pengingat di hari dan jam latihan yang kamu pilih',
+      channelDescription: 'Pengingat jadwal latihan harian yang kamu pilih',
       importance: Importance.high,
       priority: Priority.high,
+    ),
+  );
+
+  static const _streakDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'pengingat_streak',
+      'Pengingat jaga streak',
+      channelDescription:
+          'Pengingat malam jika jadwal latihan hari ini belum selesai',
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
     ),
   );
 
@@ -146,20 +388,32 @@ class LocalReminderScheduler implements ReminderScheduler {
   }
 
   @override
-  Future<void> apply(ReminderSettings settings) async {
+  Future<void> apply(
+    ReminderSettings settings, {
+    List<ScheduledReminder> plan = const [],
+  }) async {
     if (!_ready) return;
     try {
       await _plugin.cancelAll();
       if (!settings.enabled) return;
-      for (final day in settings.weekdays) {
+
+      for (final item in plan) {
+        final scheduled = tz.TZDateTime(
+          tz.local,
+          item.scheduledAt.year,
+          item.scheduledAt.month,
+          item.scheduledAt.day,
+          item.scheduledAt.hour,
+          item.scheduledAt.minute,
+        );
+        if (!scheduled.isAfter(tz.TZDateTime.now(tz.local))) continue;
         await _plugin.zonedSchedule(
-          day,
-          'Waktunya latihan',
-          'Latihan hari ini sudah menunggu. Ketuk untuk mulai.',
-          _next(day, settings.hour, settings.minute),
-          _details,
+          item.id,
+          item.title,
+          item.body,
+          scheduled,
+          item.kind == ReminderKind.streak ? _streakDetails : _workoutDetails,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
         );
       }
     } catch (_) {
@@ -167,19 +421,14 @@ class LocalReminderScheduler implements ReminderScheduler {
     }
   }
 
-  static tz.TZDateTime _next(int weekday, int hour, int minute) {
-    final now = tz.TZDateTime.now(tz.local);
-    var at = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-      minute,
-    );
-    while (at.weekday != weekday || !at.isAfter(now)) {
-      at = tz.TZDateTime(tz.local, at.year, at.month, at.day + 1, hour, minute);
+  @override
+  Future<void> cancelForDate(DateTime date) async {
+    if (!_ready) return;
+    try {
+      await _plugin.cancel(workoutNotificationId(date));
+      await _plugin.cancel(streakNotificationId(date));
+    } catch (_) {
+      // Abaikan jika platform tidak mendukung pembatalan notifikasi.
     }
-    return at;
   }
 }

@@ -19,8 +19,8 @@ Future<void> main() async {
   final reminders = LocalReminderScheduler();
   await reminders.init();
   final state = AppState(prefs, speaker: TtsSpeaker(), reminders: reminders);
-  // Pasang ulang jadwal pengingat (mis. setelah zona waktu berubah).
-  unawaited(reminders.apply(state.reminder));
+  // Pasang ulang jadwal pengingat pintar (mis. setelah zona waktu atau hari berubah).
+  unawaited(state.syncReminders());
   runApp(HomeWorkoutApp(state: state));
 }
 

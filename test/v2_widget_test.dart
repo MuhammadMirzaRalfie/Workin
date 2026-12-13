@@ -25,9 +25,20 @@ class RecordingSpeaker implements Speaker {
 
 class FakeReminders implements ReminderScheduler {
   ReminderSettings? applied;
+  List<ScheduledReminder> appliedPlan = const [];
+  final cancelledDates = <DateTime>[];
 
   @override
-  Future<void> apply(ReminderSettings settings) async => applied = settings;
+  Future<void> apply(
+    ReminderSettings settings, {
+    List<ScheduledReminder> plan = const [],
+  }) async {
+    applied = settings;
+    appliedPlan = plan;
+  }
+
+  @override
+  Future<void> cancelForDate(DateTime date) async => cancelledDates.add(date);
 
   @override
   Future<bool> requestPermission() async => true;

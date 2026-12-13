@@ -16,21 +16,21 @@ List<BodyFocus> splitFor(int sessionsPerWeek) => switch (sessionsPerWeek.clamp(
   6,
 )) {
   2 => [BodyFocus.upper, BodyFocus.lower],
-  3 => [BodyFocus.chest, BodyFocus.legs, BodyFocus.abs],
-  4 => [BodyFocus.upper, BodyFocus.lower, BodyFocus.abs, BodyFocus.fullBody],
+  3 => [BodyFocus.push, BodyFocus.lower, BodyFocus.core],
+  4 => [BodyFocus.upper, BodyFocus.lower, BodyFocus.core, BodyFocus.fullBody],
   5 => [
-    BodyFocus.chest,
-    BodyFocus.legs,
-    BodyFocus.abs,
-    BodyFocus.upper,
+    BodyFocus.push,
     BodyFocus.lower,
+    BodyFocus.pull,
+    BodyFocus.core,
+    BodyFocus.upper,
   ],
   _ => [
-    BodyFocus.chest,
-    BodyFocus.legs,
-    BodyFocus.abs,
-    BodyFocus.upper,
+    BodyFocus.push,
     BodyFocus.lower,
+    BodyFocus.pull,
+    BodyFocus.core,
+    BodyFocus.upper,
     BodyFocus.fullBody,
   ],
 };
@@ -169,7 +169,7 @@ PlanStatus computePlanStatus(
     final pool = [
       for (final s in sessions)
         if (!s.startedAt.isBefore(week.start) && s.startedAt.isBefore(week.end))
-          s.programId,
+          migrateLegacyProgramId(s.programId),
     ];
     done.add([for (final program in week.programs) pool.remove(program.id)]);
   }

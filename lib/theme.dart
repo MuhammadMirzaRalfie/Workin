@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'models/exercise.dart';
+
 /// Palet "resep gerak": matras latihan + jamu kunyit, versi terang & gelap.
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
@@ -16,6 +18,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.onKunyit,
     required this.air,
     required this.onAir,
+    required this.focusFullBody,
+    required this.focusUpper,
+    required this.focusLower,
+    required this.focusPush,
+    required this.focusPull,
+    required this.focusCore,
+    required this.focusHiit,
+    required this.focusMobility,
   });
 
   /// Latar app.
@@ -48,6 +58,27 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color air;
   final Color onAir;
 
+  /// Warna aksen terpusat untuk 8 kategori [BodyFocus] (tanpa ungu/neon).
+  final Color focusFullBody;
+  final Color focusUpper;
+  final Color focusLower;
+  final Color focusPush;
+  final Color focusPull;
+  final Color focusCore;
+  final Color focusHiit;
+  final Color focusMobility;
+
+  Color focusColor(BodyFocus focus) => switch (focus) {
+    BodyFocus.fullBody => focusFullBody,
+    BodyFocus.upper => focusUpper,
+    BodyFocus.lower => focusLower,
+    BodyFocus.push => focusPush,
+    BodyFocus.pull => focusPull,
+    BodyFocus.core => focusCore,
+    BodyFocus.hiit => focusHiit,
+    BodyFocus.mobility => focusMobility,
+  };
+
   static const light = AppPalette(
     latar: Color(0xFFEEF1EC),
     permukaan: Color(0xFFFFFFFF),
@@ -61,6 +92,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onKunyit: Color(0xFF1B2A24),
     air: Color(0xFF4A90A4),
     onAir: Color(0xFF1B2A24),
+    focusFullBody: Color(0xFF2F6B4F),
+    focusUpper: Color(0xFF3D6B7E),
+    focusLower: Color(0xFFB85D3B),
+    focusPush: Color(0xFFC4891A),
+    focusPull: Color(0xFF2B5849),
+    focusCore: Color(0xFF6E7F3B),
+    focusHiit: Color(0xFFB54434),
+    focusMobility: Color(0xFF4A90A4),
   );
 
   /// Gelap: hijau hutan, bukan hitam; warna fase diredam agar tidak silau.
@@ -77,6 +116,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onKunyit: Color(0xFF17231D),
     air: Color(0xFF3B7A8C),
     onAir: Color(0xFFF2F5F1),
+    focusFullBody: Color(0xFF7CC29E),
+    focusUpper: Color(0xFF7AB0C4),
+    focusLower: Color(0xFFDF8B6B),
+    focusPush: Color(0xFFE3B24C),
+    focusPull: Color(0xFF6DB099),
+    focusCore: Color(0xFFA8BC6B),
+    focusHiit: Color(0xFFE27868),
+    focusMobility: Color(0xFF78BCCF),
   );
 
   @override
@@ -99,6 +146,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
       onKunyit: c(onKunyit, other.onKunyit),
       air: c(air, other.air),
       onAir: c(onAir, other.onAir),
+      focusFullBody: c(focusFullBody, other.focusFullBody),
+      focusUpper: c(focusUpper, other.focusUpper),
+      focusLower: c(focusLower, other.focusLower),
+      focusPush: c(focusPush, other.focusPush),
+      focusPull: c(focusPull, other.focusPull),
+      focusCore: c(focusCore, other.focusCore),
+      focusHiit: c(focusHiit, other.focusHiit),
+      focusMobility: c(focusMobility, other.focusMobility),
     );
   }
 }

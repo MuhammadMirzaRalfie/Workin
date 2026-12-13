@@ -164,6 +164,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       durationSeconds: _run.elapsedSeconds,
       calories: _run.calories,
       exercisesDone: _run.exercisesDone,
+      focus: widget.program.focus,
     );
     await AppScope.read(context).addSession(session);
     if (!mounted) return;

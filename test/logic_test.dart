@@ -139,7 +139,7 @@ void main() {
       id: 't',
       name: 'T',
       level: Level.pemula,
-      focus: BodyFocus.chest,
+      focus: BodyFocus.push,
       description: '-',
       source: testSource,
       restSeconds: 10,
@@ -174,7 +174,7 @@ void main() {
   });
 
   test('pemanasan & pendinginan tidak dihitung sebagai gerakan inti', () {
-    final program = programById('chest_pemula')!;
+    final program = programById('push_pemula')!;
     expect(program.exerciseCount, program.steps.length * program.rounds);
     final run = WorkoutRun(program, weightKg: 60, readySeconds: 0);
     expect(run.phases.first.step!.kind, StepKind.warmUp);

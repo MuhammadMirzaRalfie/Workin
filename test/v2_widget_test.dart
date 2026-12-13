@@ -36,8 +36,8 @@ class FakeReminders implements ReminderScheduler {
 WorkoutSession session(String id, DateTime at, {Effort? effort}) =>
     WorkoutSession(
       id: id,
-      programId: 'chest_pemula',
-      programName: 'Dada Pemula',
+      programId: 'push_pemula',
+      programName: 'Dorong Pemula',
       startedAt: at,
       durationSeconds: 600,
       calories: 40,
@@ -118,7 +118,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Minggu 1 dari 4, sesi 1 dari 3'), findsOneWidget);
-    expect(find.text('Dada Pemula'), findsOneWidget);
+    expect(find.text('Dorong Pemula'), findsOneWidget);
   });
 
   testWidgets('menyusun latihan sendiri', (tester) async {

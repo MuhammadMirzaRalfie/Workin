@@ -38,6 +38,10 @@ class AppState extends ChangeNotifier {
   static const _customKey = 'customWorkouts';
   static const _reminderKey = 'reminder';
   static const _weightLogKey = 'weightLog';
+  static const _schemaVersionKey = 'schemaVersion';
+
+  /// Versi skema penyimpanan lokal Workin v3.
+  static const currentSchemaVersion = 3;
 
   final SharedPreferences _prefs;
   final DateTime Function() _clock;
@@ -60,8 +64,10 @@ class AppState extends ChangeNotifier {
   List<CustomWorkout> _customWorkouts = [];
   ReminderSettings? _reminder;
   List<WeightEntry> _weightLog = [];
+  int _schemaVersion = currentSchemaVersion;
 
   double? get weightKg => _weightKg;
+  int get schemaVersion => _schemaVersion;
   int get weeklyTargetDays => _weeklyTargetDays;
   Level get level => _level;
   ThemeMode get themeMode => _themeMode;
@@ -97,7 +103,35 @@ class AppState extends ChangeNotifier {
     return raw == null ? null : DateTime.parse(raw);
   }
 
+  WorkoutSession _migrateSession(
+    Map<String, dynamic> raw, {
+    required VoidCallback onChanged,
+  }) {
+    final parsed = WorkoutSession.fromJson(raw);
+    final migratedProgramId = migrateLegacyProgramId(parsed.programId);
+    final rawFocus = raw['focus'] as String?;
+    final inferredFocus =
+        parsed.focus ??
+        programById(migratedProgramId)?.focus ??
+        (migratedProgramId.startsWith(CustomWorkout.programPrefix)
+            ? BodyFocus.fullBody
+            : null);
+
+    final focusWasLegacy =
+        rawFocus == 'chest' || rawFocus == 'abs' || rawFocus == 'legs';
+    final focusAdded = rawFocus == null && inferredFocus != null;
+    if (migratedProgramId != parsed.programId || focusWasLegacy || focusAdded) {
+      onChanged();
+      return parsed.copyWith(
+        programId: migratedProgramId,
+        focus: inferredFocus,
+      );
+    }
+    return parsed;
+  }
+
   void _load() {
+    final savedSchema = _prefs.getInt(_schemaVersionKey) ?? 1;
     _weightKg = _prefs.getDouble(_weightKey);
     _weeklyTargetDays = _prefs.getInt(_targetKey) ?? 4;
     _level =
@@ -109,9 +143,13 @@ class AppState extends ChangeNotifier {
     _levelChangedAt = _readDate(_levelChangedKey);
     _adviceDismissedAt = _readDate(_adviceDismissedKey);
 
+    var sessionsChanged = false;
     _sessions = [
       for (final e in _readList(_sessionsKey) ?? const [])
-        WorkoutSession.fromJson(e as Map<String, dynamic>),
+        _migrateSession(
+          e as Map<String, dynamic>,
+          onChanged: () => sessionsChanged = true,
+        ),
     ]..sort((a, b) => b.startedAt.compareTo(a.startedAt));
     _customWorkouts = [
       for (final e in _readList(_customKey) ?? const [])
@@ -131,6 +169,14 @@ class AppState extends ChangeNotifier {
     _plan = plan == null ? null : TrainingPlan.fromJson(plan);
     final reminder = _readMap(_reminderKey);
     _reminder = reminder == null ? null : ReminderSettings.fromJson(reminder);
+
+    if (sessionsChanged) {
+      _saveSessions();
+    }
+    if (savedSchema < currentSchemaVersion) {
+      _prefs.setInt(_schemaVersionKey, currentSchemaVersion);
+    }
+    _schemaVersion = currentSchemaVersion;
   }
 
   Future<void> _saveSessions() => _prefs.setString(

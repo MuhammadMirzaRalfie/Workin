@@ -23,7 +23,7 @@ class TrainingPlan {
 
   factory TrainingPlan.fromJson(Map<String, dynamic> json) => TrainingPlan(
     startedOn: DateTime.parse(json['startedOn'] as String),
-    level: Level.values.byName(json['level'] as String),
-    sessionsPerWeek: json['sessionsPerWeek'] as int,
+    level: Level.values.asNameMap()[json['level']] ?? Level.pemula,
+    sessionsPerWeek: (json['sessionsPerWeek'] as num?)?.toInt() ?? 4,
   );
 }

@@ -68,18 +68,28 @@ void main() {
     await tester.pumpAndSettle();
 
     // Default: level pengguna (Pemula).
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Dada'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Dorong'));
     await tester.pumpAndSettle();
-    expect(find.text('Dada Pemula'), findsOneWidget);
-    expect(find.text('Dada Menengah'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Dorong Pemula'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Dorong Pemula'), findsOneWidget);
+    expect(find.text('Dorong Menengah'), findsNothing);
 
     await tester.tap(find.text('Menengah').first);
     await tester.pumpAndSettle();
-    expect(find.text('Dada Menengah'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Dorong Menengah'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Dorong Menengah'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Dada Menengah'));
+    await tester.ensureVisible(find.text('Dorong Menengah'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Dada Menengah'));
+    await tester.tap(find.text('Dorong Menengah'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.text('Gerakan inti, 3 putaran'),

@@ -24,7 +24,7 @@ const _source = WorkoutSource(
 WorkoutSession rated(
   DateTime at,
   Effort? effort, {
-  String programId = 'chest_pemula',
+  String programId = 'push_pemula',
 }) => WorkoutSession(
   id: at.toIso8601String(),
   programId: programId,
@@ -173,7 +173,7 @@ void main() {
       final sessions = [
         rated(day(6), Effort.ringan),
         rated(day(5), null),
-        rated(day(4), Effort.berat, programId: 'chest_menengah'),
+        rated(day(4), Effort.berat, programId: 'push_menengah'),
         rated(day(3), Effort.berat, programId: 'custom:1'),
         rated(day(2), Effort.ringan, programId: 'legs_pemula@m3'),
         rated(day(1), Effort.ringan),
@@ -186,8 +186,8 @@ void main() {
 
     test('2 sesi terlalu berat → turun; batas level dan since dihormati', () {
       final hard = [
-        rated(day(2), Effort.berat, programId: 'abs_lanjutan'),
-        rated(day(1), Effort.berat, programId: 'abs_lanjutan'),
+        rated(day(2), Effort.berat, programId: 'core_lanjutan'),
+        rated(day(1), Effort.berat, programId: 'core_lanjutan'),
       ];
       expect(
         adviseLevel(sessions: hard, level: Level.lanjutan)?.to,
@@ -199,7 +199,7 @@ void main() {
       );
       final easyTop = [
         for (var i = 3; i > 0; i--)
-          rated(day(i), Effort.ringan, programId: 'abs_lanjutan'),
+          rated(day(i), Effort.ringan, programId: 'core_lanjutan'),
       ];
       expect(adviseLevel(sessions: easyTop, level: Level.lanjutan), isNull);
     });
@@ -213,17 +213,17 @@ void main() {
       for (var n = 2; n <= 6; n++) {
         expect(splitFor(n), hasLength(n));
       }
-      expect(splitFor(3), [BodyFocus.chest, BodyFocus.legs, BodyFocus.abs]);
+      expect(splitFor(3), [BodyFocus.push, BodyFocus.lower, BodyFocus.core]);
     });
 
     test('takaran naik per minggu untuk program kekuatan', () {
-      final base = programById('chest_pemula')!;
+      final base = programById('push_pemula')!;
       expect(base.rounds, 2);
       expect(base.restSeconds, 30);
       expect(programForWeek(base, 1), same(base));
 
       final w2 = programForWeek(base, 2);
-      expect((w2.rounds, w2.restSeconds, w2.id), (2, 20, 'chest_pemula@m2'));
+      expect((w2.rounds, w2.restSeconds, w2.id), (2, 20, 'push_pemula@m2'));
       final w3 = programForWeek(base, 3);
       expect((w3.rounds, w3.restSeconds), (3, 30));
       final w4 = programForWeek(base, 4);
@@ -252,19 +252,19 @@ void main() {
       expect(weeks, hasLength(4));
       expect(weeks[1].start, DateTime(2026, 10, 8));
       expect(weeks[0].programs.map((p) => p.id), [
-        'chest_pemula',
-        'legs_pemula',
-        'abs_pemula',
+        'push_pemula',
+        'lower_pemula',
+        'core_pemula',
       ]);
 
       final sessions = [
         // Minggu 2: sesi kedua dikerjakan.
         rated(DateTime(2026, 10, 9, 7), null, programId: 'legs_pemula@m2'),
         // Minggu 1: program yang sama dikerjakan dua kali → tetap satu sesi.
-        rated(DateTime(2026, 10, 2, 7), null, programId: 'chest_pemula'),
-        rated(DateTime(2026, 10, 1, 7), null, programId: 'chest_pemula'),
+        rated(DateTime(2026, 10, 2, 7), null, programId: 'push_pemula'),
+        rated(DateTime(2026, 10, 1, 7), null, programId: 'push_pemula'),
         // Varian minggu lain tidak dihitung di minggu ini.
-        rated(DateTime(2026, 10, 3, 7), null, programId: 'abs_pemula@m2'),
+        rated(DateTime(2026, 10, 3, 7), null, programId: 'core_pemula@m2'),
       ];
       final status = computePlanStatus(plan, sessions, DateTime(2026, 10, 9));
       expect(status.currentWeek, 2);
@@ -272,7 +272,7 @@ void main() {
       expect(status.done[1], [false, true, false]);
       expect(status.doneCount, 2);
       expect(status.totalCount, 12);
-      expect(status.nextProgram?.id, 'chest_pemula@m2');
+      expect(status.nextProgram?.id, 'push_pemula@m2');
 
       final later = computePlanStatus(plan, sessions, DateTime(2026, 10, 29));
       expect(later.isFinished, isTrue);
@@ -392,7 +392,7 @@ void main() {
       expect(state.planStatus, isNull);
       await state.startPlan();
       expect(state.plan!.startedOn, DateTime(2026, 10, 22));
-      expect(state.planStatus!.nextProgram!.id, 'chest_pemula');
+      expect(state.planStatus!.nextProgram!.id, 'push_pemula');
       final reloaded = AppState(await SharedPreferences.getInstance());
       expect(reloaded.plan!.sessionsPerWeek, 3);
       await state.stopPlan();

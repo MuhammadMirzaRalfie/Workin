@@ -103,22 +103,25 @@ void main() {
     await tester.ensureVisible(find.text('Ikuti program 4 minggu'));
     await tester.tap(find.text('Ikuti program 4 minggu'));
     await tester.pumpAndSettle();
-    expect(find.text('Latihan yang naik bertahap'), findsOneWidget);
+    expect(find.text('Susun jadwal 4 minggu'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('Mulai program'),
+      find.text('Mulai rencana 4 minggu'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Mulai program'));
+    await tester.ensureVisible(find.text('Mulai rencana 4 minggu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mulai rencana 4 minggu'));
     await tester.pumpAndSettle();
     expect(find.text('Minggu 1 dari 4'), findsOneWidget);
     expect(find.text('0 / 12 sesi selesai'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Minggu 1 dari 4, sesi 1 dari 3'), findsOneWidget);
-    expect(find.text('Dorong Pemula'), findsOneWidget);
+    // 22 Okt 2026 adalah Kamis (hari istirahat pada jadwal default Sen/Rab/Jum).
+    expect(find.text('Hari istirahat — Pemulihan aktif'), findsOneWidget);
+    expect(find.text('Mulai mobilitas'), findsOneWidget);
   });
 
   testWidgets('menyusun latihan sendiri', (tester) async {

@@ -68,6 +68,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Default: level pengguna (Pemula).
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Dorong'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Dorong'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(

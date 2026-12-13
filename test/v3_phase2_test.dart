@@ -11,6 +11,7 @@ import 'package:home_workout/screens/programs_screen.dart';
 import 'package:home_workout/services/plan_builder.dart';
 import 'package:home_workout/state/app_state.dart';
 import 'package:home_workout/theme.dart';
+import 'package:home_workout/widgets/workin_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'widget_test.dart' show usePhoneScreen;
@@ -373,7 +374,13 @@ void main() {
         alignment: 0.2,
       );
       await tester.pumpAndSettle();
-      final selButton = find.bySemanticsLabel(RegExp('^Selasa,')).first;
+      final selButton = find.descendant(
+        of: find.byType(WorkinWeekdayPicker),
+        matching: find.ancestor(
+          of: find.text('Sel'),
+          matching: find.byType(InkWell),
+        ),
+      );
       expect(tester.getSize(selButton).height, greaterThanOrEqualTo(44));
       await tester.tap(selButton);
       await tester.pumpAndSettle();
@@ -381,7 +388,12 @@ void main() {
       expect(find.textContaining('Minimal 2 hari'), findsOneWidget);
 
       // Tambah Senin sehingga menjadi 3 hari.
-      await tester.tap(find.bySemanticsLabel(RegExp('^Senin,')).first);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(WorkinWeekdayPicker),
+          matching: find.text('Sen'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('3 hari/minggu'), findsOneWidget);
 

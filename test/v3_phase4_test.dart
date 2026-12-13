@@ -7,6 +7,7 @@ import 'package:home_workout/models/exercise.dart';
 import 'package:home_workout/models/training_plan.dart';
 import 'package:home_workout/models/workout_session.dart';
 import 'package:home_workout/screens/calendar_screen.dart';
+import 'package:home_workout/screens/home_shell.dart';
 import 'package:home_workout/services/calendar_export.dart';
 import 'package:home_workout/services/reminders.dart';
 import 'package:home_workout/state/app_state.dart';
@@ -396,8 +397,10 @@ void main() {
       await tester.pumpWidget(HomeWorkoutApp(state: state));
       await tester.pumpAndSettle();
 
-      final navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(navBar.destinations, hasLength(4));
+      final dock = tester.widget<WorkinBottomDock>(
+        find.byType(WorkinBottomDock),
+      );
+      expect(dock.destinations, hasLength(4));
       expect(find.text('Beranda'), findsOneWidget);
       expect(find.text('Latihan'), findsOneWidget);
       expect(find.text('Kalender'), findsOneWidget);

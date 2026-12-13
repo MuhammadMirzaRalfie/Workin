@@ -2,22 +2,33 @@ import 'package:flutter/material.dart';
 
 import 'models/exercise.dart';
 
-/// Palet "resep gerak": matras latihan + jamu kunyit, versi terang & gelap.
+/// Skala radius terpadu Workin.
+abstract final class AppRadius {
+  static const double sm = 10;
+  static const double md = 16;
+  static const double lg = 22;
+  static const double pill = 999;
+}
+
+/// Palet "resep gerak": Studio Mineral (terang) & Obsidian Forest (gelap).
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
     required this.latar,
     required this.permukaan,
+    required this.permukaanTinggi,
     required this.tinta,
     required this.tintaPudar,
     required this.garis,
     required this.matras,
+    required this.matrasDeep,
     required this.onMatras,
     required this.matrasTeks,
     required this.kunyit,
     required this.onKunyit,
     required this.air,
     required this.onAir,
+    required this.bahaya,
     required this.focusFullBody,
     required this.focusUpper,
     required this.focusLower,
@@ -28,35 +39,44 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.focusMobility,
   });
 
-  /// Latar app.
+  /// Latar kanvas studio bersih.
   final Color latar;
 
-  /// Kotak & bidang di atas latar.
+  /// Kartu utama & permukaan terangkat.
   final Color permukaan;
 
-  /// Teks utama.
+  /// Track switcher, chip/tile inset, dan badge netral.
+  final Color permukaanTinggi;
+
+  /// Teks utama (kontras tinggi).
   final Color tinta;
 
-  /// Teks sekunder (kontras ±5:1 di atas latar).
+  /// Teks sekunder & metadata (>5.5:1 di atas latar/permukaan).
   final Color tintaPudar;
 
-  /// Garis tipis & batang grafik kosong.
+  /// Hairline border, divider halus, dan batang grafik kosong.
   final Color garis;
 
-  /// Bidang hijau: blok hari ini, tombol utama, fase pemanasan.
+  /// Aksen primer atletis: blok hari ini, tombol utama, fase pemanasan.
   final Color matras;
+
+  /// Ujung gradasi tonal pada kartu hero.
+  final Color matrasDeep;
   final Color onMatras;
 
-  /// Hijau untuk teks, ikon, dan batang grafik di atas latar.
+  /// Hijau untuk teks, ikon, dan batang grafik di atas latar/permukaan.
   final Color matrasTeks;
 
-  /// Fase gerakan & penanda hari ini.
+  /// Aksen energi: CTA hero, PR, streak aktif, fase gerakan.
   final Color kunyit;
   final Color onKunyit;
 
-  /// Fase istirahat.
+  /// Fase istirahat, pemulihan, dan mobilitas.
   final Color air;
   final Color onAir;
+
+  /// Aksi destruktif (Hentikan, Hapus).
+  final Color bahaya;
 
   /// Warna aksen terpusat untuk 8 kategori [BodyFocus] (tanpa ungu/neon).
   final Color focusFullBody;
@@ -79,55 +99,110 @@ class AppPalette extends ThemeExtension<AppPalette> {
     BodyFocus.mobility => focusMobility,
   };
 
+  /// Mode terang ("Studio Mineral").
   static const light = AppPalette(
-    latar: Color(0xFFEEF1EC),
+    latar: Color(0xFFF3F5F1),
     permukaan: Color(0xFFFFFFFF),
-    tinta: Color(0xFF1B2A24),
-    tintaPudar: Color(0xFF56645D),
-    garis: Color(0xFFD3DAD2),
-    matras: Color(0xFF2F6B4F),
+    permukaanTinggi: Color(0xFFE8EDE6),
+    tinta: Color(0xFF111C17),
+    tintaPudar: Color(0xFF52635B),
+    garis: Color(0xFFDCE3DA),
+    matras: Color(0xFF1E5B41),
+    matrasDeep: Color(0xFF123C2A),
     onMatras: Color(0xFFFFFFFF),
-    matrasTeks: Color(0xFF2F6B4F),
-    kunyit: Color(0xFFE3A92B),
-    onKunyit: Color(0xFF1B2A24),
-    air: Color(0xFF4A90A4),
-    onAir: Color(0xFF1B2A24),
-    focusFullBody: Color(0xFF2F6B4F),
-    focusUpper: Color(0xFF3D6B7E),
-    focusLower: Color(0xFFB85D3B),
-    focusPush: Color(0xFFC4891A),
-    focusPull: Color(0xFF2B5849),
-    focusCore: Color(0xFF6E7F3B),
-    focusHiit: Color(0xFFB54434),
-    focusMobility: Color(0xFF4A90A4),
+    matrasTeks: Color(0xFF1B5E42),
+    kunyit: Color(0xFFEAA81B),
+    onKunyit: Color(0xFF111C17),
+    air: Color(0xFF2B748B),
+    onAir: Color(0xFFFFFFFF),
+    bahaya: Color(0xFFC93B2B),
+    focusFullBody: Color(0xFF1E5B41),
+    focusUpper: Color(0xFF2E6378),
+    focusLower: Color(0xFFB55635),
+    focusPush: Color(0xFFB87F14),
+    focusPull: Color(0xFF235244),
+    focusCore: Color(0xFF5D732E),
+    focusHiit: Color(0xFFC23B2B),
+    focusMobility: Color(0xFF2B748B),
   );
 
-  /// Gelap: hijau hutan, bukan hitam; warna fase diredam agar tidak silau.
+  /// Mode gelap ("Obsidian Forest").
   static const dark = AppPalette(
-    latar: Color(0xFF17231D),
-    permukaan: Color(0xFF213129),
-    tinta: Color(0xFFE6ECE5),
-    tintaPudar: Color(0xFFA3B1A9),
-    garis: Color(0xFF34463D),
-    matras: Color(0xFF2F6B4F),
-    onMatras: Color(0xFFF2F5F1),
-    matrasTeks: Color(0xFF7CC29E),
-    kunyit: Color(0xFFCF9A2E),
-    onKunyit: Color(0xFF17231D),
-    air: Color(0xFF3B7A8C),
-    onAir: Color(0xFFF2F5F1),
-    focusFullBody: Color(0xFF7CC29E),
-    focusUpper: Color(0xFF7AB0C4),
-    focusLower: Color(0xFFDF8B6B),
-    focusPush: Color(0xFFE3B24C),
-    focusPull: Color(0xFF6DB099),
-    focusCore: Color(0xFFA8BC6B),
-    focusHiit: Color(0xFFE27868),
-    focusMobility: Color(0xFF78BCCF),
+    latar: Color(0xFF0D1411),
+    permukaan: Color(0xFF16201B),
+    permukaanTinggi: Color(0xFF202F28),
+    tinta: Color(0xFFEDF3EE),
+    tintaPudar: Color(0xFF99ACA2),
+    garis: Color(0xFF283931),
+    matras: Color(0xFF246B4D),
+    matrasDeep: Color(0xFF15412E),
+    onMatras: Color(0xFFF4F8F5),
+    matrasTeks: Color(0xFF6BD09D),
+    kunyit: Color(0xFFF0B429),
+    onKunyit: Color(0xFF0D1411),
+    air: Color(0xFF36839B),
+    onAir: Color(0xFFFFFFFF),
+    bahaya: Color(0xFFE86858),
+    focusFullBody: Color(0xFF6BD09D),
+    focusUpper: Color(0xFF78B4C9),
+    focusLower: Color(0xFFE38C6B),
+    focusPush: Color(0xFFF0B843),
+    focusPull: Color(0xFF64B59A),
+    focusCore: Color(0xFFA9C268),
+    focusHiit: Color(0xFFE87364),
+    focusMobility: Color(0xFF6CC1D4),
   );
 
   @override
-  AppPalette copyWith() => this;
+  AppPalette copyWith({
+    Color? latar,
+    Color? permukaan,
+    Color? permukaanTinggi,
+    Color? tinta,
+    Color? tintaPudar,
+    Color? garis,
+    Color? matras,
+    Color? matrasDeep,
+    Color? onMatras,
+    Color? matrasTeks,
+    Color? kunyit,
+    Color? onKunyit,
+    Color? air,
+    Color? onAir,
+    Color? bahaya,
+    Color? focusFullBody,
+    Color? focusUpper,
+    Color? focusLower,
+    Color? focusPush,
+    Color? focusPull,
+    Color? focusCore,
+    Color? focusHiit,
+    Color? focusMobility,
+  }) => AppPalette(
+    latar: latar ?? this.latar,
+    permukaan: permukaan ?? this.permukaan,
+    permukaanTinggi: permukaanTinggi ?? this.permukaanTinggi,
+    tinta: tinta ?? this.tinta,
+    tintaPudar: tintaPudar ?? this.tintaPudar,
+    garis: garis ?? this.garis,
+    matras: matras ?? this.matras,
+    matrasDeep: matrasDeep ?? this.matrasDeep,
+    onMatras: onMatras ?? this.onMatras,
+    matrasTeks: matrasTeks ?? this.matrasTeks,
+    kunyit: kunyit ?? this.kunyit,
+    onKunyit: onKunyit ?? this.onKunyit,
+    air: air ?? this.air,
+    onAir: onAir ?? this.onAir,
+    bahaya: bahaya ?? this.bahaya,
+    focusFullBody: focusFullBody ?? this.focusFullBody,
+    focusUpper: focusUpper ?? this.focusUpper,
+    focusLower: focusLower ?? this.focusLower,
+    focusPush: focusPush ?? this.focusPush,
+    focusPull: focusPull ?? this.focusPull,
+    focusCore: focusCore ?? this.focusCore,
+    focusHiit: focusHiit ?? this.focusHiit,
+    focusMobility: focusMobility ?? this.focusMobility,
+  );
 
   @override
   AppPalette lerp(AppPalette? other, double t) {
@@ -136,16 +211,19 @@ class AppPalette extends ThemeExtension<AppPalette> {
     return AppPalette(
       latar: c(latar, other.latar),
       permukaan: c(permukaan, other.permukaan),
+      permukaanTinggi: c(permukaanTinggi, other.permukaanTinggi),
       tinta: c(tinta, other.tinta),
       tintaPudar: c(tintaPudar, other.tintaPudar),
       garis: c(garis, other.garis),
       matras: c(matras, other.matras),
+      matrasDeep: c(matrasDeep, other.matrasDeep),
       onMatras: c(onMatras, other.onMatras),
       matrasTeks: c(matrasTeks, other.matrasTeks),
       kunyit: c(kunyit, other.kunyit),
       onKunyit: c(onKunyit, other.onKunyit),
       air: c(air, other.air),
       onAir: c(onAir, other.onAir),
+      bahaya: c(bahaya, other.bahaya),
       focusFullBody: c(focusFullBody, other.focusFullBody),
       focusUpper: c(focusUpper, other.focusUpper),
       focusLower: c(focusLower, other.focusLower),
@@ -164,7 +242,16 @@ extension PaletteContext on BuildContext {
 
 const _sans = 'PlusJakartaSans';
 const _numeral = 'BarlowCondensed';
-const _error = Color(0xFFB3261E);
+
+/// Eyebrow metadata pendek seperti tanggal, label fase, atau minggu berjalan.
+TextStyle kickerStyle(BuildContext context, {Color? color}) => TextStyle(
+  fontFamily: _sans,
+  fontSize: 11.5,
+  fontWeight: FontWeight.w700,
+  letterSpacing: 0.85,
+  height: 1.2,
+  color: color ?? context.palette.tintaPudar,
+);
 
 /// Angka besar yang harus terbaca dari lantai: hitung mundur, ×10, kkal.
 /// Tanpa [color], warnanya mengikuti teks di sekitarnya.
@@ -188,22 +275,27 @@ ThemeData buildAppTheme(Brightness brightness) {
     onSecondary: p.onKunyit,
     tertiary: p.air,
     onTertiary: p.onAir,
-    error: _error,
+    error: p.bahaya,
     onError: Colors.white,
     surface: p.latar,
     onSurface: p.tinta,
     onSurfaceVariant: p.tintaPudar,
     surfaceContainerLowest: p.permukaan,
-    surfaceContainerLow: p.permukaan,
-    surfaceContainer: p.permukaan,
-    surfaceContainerHigh: p.permukaan,
+    surfaceContainerLow: p.latar,
+    surfaceContainer: p.permukaanTinggi,
+    surfaceContainerHigh: p.permukaanTinggi,
     surfaceContainerHighest: p.garis,
     outline: p.garis,
     outlineVariant: p.garis,
   );
 
-  // Skala tipografi klasik (12, 14, 16, 18, 21, 24, 28).
   final textTheme = TextTheme(
+    displaySmall: const TextStyle(
+      fontSize: 34,
+      fontWeight: FontWeight.w800,
+      height: 1.08,
+      letterSpacing: -0.8,
+    ),
     headlineMedium: const TextStyle(
       fontSize: 28,
       fontWeight: FontWeight.w800,
@@ -211,10 +303,10 @@ ThemeData buildAppTheme(Brightness brightness) {
       letterSpacing: -0.5,
     ),
     titleLarge: const TextStyle(
-      fontSize: 21,
+      fontSize: 20,
       fontWeight: FontWeight.w800,
       height: 1.2,
-      letterSpacing: -0.2,
+      letterSpacing: -0.25,
     ),
     titleMedium: const TextStyle(
       fontSize: 16,
@@ -257,45 +349,84 @@ ThemeData buildAppTheme(Brightness brightness) {
       backgroundColor: p.latar,
       foregroundColor: p.tinta,
       surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: label(21, FontWeight.w800, p.tinta),
+      titleTextStyle: label(20, FontWeight.w800, p.tinta).copyWith(
+        letterSpacing: -0.25,
+      ),
     ),
     dividerTheme: DividerThemeData(color: p.garis, thickness: 1, space: 1),
+    cardTheme: CardThemeData(
+      color: p.permukaan,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: p.garis.withValues(alpha: 0.85)),
+      ),
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
+        minimumSize: const Size.fromHeight(54),
         backgroundColor: p.matras,
         foregroundColor: p.onMatras,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(
           fontFamily: _sans,
-          fontSize: 16,
+          fontSize: 15.5,
           fontWeight: FontWeight.w800,
         ),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(56),
+        minimumSize: const Size.fromHeight(52),
         foregroundColor: p.tinta,
-        side: BorderSide(color: p.tinta, width: 1.5),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        side: BorderSide(color: p.tinta.withValues(alpha: 0.24), width: 1.2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(
           fontFamily: _sans,
-          fontSize: 16,
-          fontWeight: FontWeight.w800,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
         ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: p.matrasTeks,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
         textStyle: const TextStyle(
           fontFamily: _sans,
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
       ),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) return p.onMatras;
+        return p.permukaan;
+      }),
+      trackColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) return p.matras;
+        return p.permukaanTinggi;
+      }),
+      trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) return Colors.transparent;
+        return p.garis;
+      }),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: p.tinta,
+      contentTextStyle: label(14, FontWeight.w600, p.latar),
+      actionTextColor: p.kunyit,
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: p.permukaan,
@@ -305,7 +436,9 @@ ThemeData buildAppTheme(Brightness brightness) {
       secondaryLabelStyle: label(13, FontWeight.w600, p.onMatras),
       checkmarkColor: p.onMatras,
       showCheckmark: false,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(
@@ -348,15 +481,15 @@ ThemeData buildAppTheme(Brightness brightness) {
       filled: true,
       fillColor: p.permukaan,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: p.garis),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: p.garis),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: p.matrasTeks, width: 2),
       ),
     ),
@@ -369,10 +502,17 @@ ThemeData buildAppTheme(Brightness brightness) {
     dialogTheme: DialogThemeData(
       backgroundColor: p.permukaan,
       surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.latar,
       surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      dragHandleColor: p.garis,
+      dragHandleSize: const Size(40, 4),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: p.matrasTeks,

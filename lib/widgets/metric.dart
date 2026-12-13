@@ -12,6 +12,8 @@ class Metric extends StatelessWidget {
     this.size = 32,
     this.color,
     this.labelColor,
+    this.icon,
+    this.crossAxisAlignment = CrossAxisAlignment.start,
   });
 
   final String value;
@@ -25,12 +27,24 @@ class Metric extends StatelessWidget {
   /// Bawaan: tinta pudar.
   final Color? labelColor;
 
+  /// Opsional ikon kecil pendamping label.
+  final IconData? icon;
+
+  /// Perataan kolom metrik.
+  final CrossAxisAlignment crossAxisAlignment;
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final labelColor = this.labelColor ?? context.palette.tintaPudar;
+    final resolvedLabelColor = labelColor ?? context.palette.tintaPudar;
+    final mainAxisAlignment = switch (crossAxisAlignment) {
+      CrossAxisAlignment.center => MainAxisAlignment.center,
+      CrossAxisAlignment.end => MainAxisAlignment.end,
+      _ => MainAxisAlignment.start,
+    };
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: crossAxisAlignment,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text.rich(
@@ -43,14 +57,29 @@ class Metric extends StatelessWidget {
                   text: ' $unit',
                   style: numeralStyle(
                     size * 0.5,
-                    color: color,
+                    color: resolvedLabelColor,
                   ).copyWith(fontWeight: FontWeight.w600),
                 ),
             ],
           ),
         ),
         const SizedBox(height: 4),
-        Text(label, style: textTheme.bodySmall?.copyWith(color: labelColor)),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: mainAxisAlignment,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 13, color: resolvedLabelColor),
+              const SizedBox(width: 4),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                style: textTheme.bodySmall?.copyWith(color: resolvedLabelColor),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

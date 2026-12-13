@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/exercise.dart';
 import '../theme.dart';
 
-/// Level sebagai bar sinyal: 1 bar = Pemula, 3 bar = Lanjutan.
+/// Level sebagai bar sinyal pill: 1 bar = Pemula, 3 bar = Lanjutan.
 class LevelBars extends StatelessWidget {
   const LevelBars({
     super.key,
@@ -29,21 +29,24 @@ class LevelBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filled = level.index + 1;
-    final color = this.color ?? context.palette.matrasTeks;
-    final emptyColor = this.emptyColor ?? context.palette.garis;
+    final activeColor = color ?? context.palette.matrasTeks;
+    final inactiveColor = emptyColor ?? context.palette.garis;
+    final barWidth = (height * 0.32).clamp(3.5, 8.0);
+    const heightRatios = [0.42, 0.71, 1.0];
+
     final bars = Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
         for (var i = 0; i < Level.values.length; i++)
           Padding(
-            padding: const EdgeInsets.only(right: 2),
+            padding: EdgeInsets.only(right: i < Level.values.length - 1 ? 2.5 : 0),
             child: Container(
-              width: height * 0.36,
-              height: height * (0.45 + 0.275 * i),
+              width: barWidth,
+              height: height * heightRatios[i],
               decoration: BoxDecoration(
-                color: i < filled ? color : emptyColor,
-                borderRadius: BorderRadius.circular(1.5),
+                color: i < filled ? activeColor : inactiveColor,
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
           ),
@@ -63,7 +66,7 @@ class LevelBars extends StatelessWidget {
                     Text(
                       level.label,
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: labelColor ?? color,
+                        color: labelColor ?? activeColor,
                       ),
                     ),
                   ],

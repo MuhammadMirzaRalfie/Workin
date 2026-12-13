@@ -9,7 +9,7 @@ import '../theme.dart';
 // figur menghadap ke kanan (+x) pada tampak samping.
 const _torso = 0.30;
 const _shoulderAt = 0.27;
-const _headRadius = 0.062;
+const _headRadius = 0.064;
 const _headOffset = 0.075;
 const _upperArm = 0.15;
 const _forearm = 0.14;
@@ -130,15 +130,16 @@ class _Roots {
   _Roots(this.hip, double torso, FigureView view) {
     final dir = _polar(torso, 1);
     final perp = Offset(dir.dy, -dir.dx);
-    final shoulder = hip + dir * _shoulderAt;
+    shoulderCenter = hip + dir * _shoulderAt;
     final sw = view == FigureView.front ? _shoulderHalf : 0.0;
     final hw = view == FigureView.front ? _hipHalf : 0.0;
-    shoulders = (shoulder + perp * sw, shoulder - perp * sw);
+    shoulders = (shoulderCenter + perp * sw, shoulderCenter - perp * sw);
     hips = (hip + perp * hw, hip - perp * hw);
     neck = hip + dir * _torso;
   }
 
   final Offset hip;
+  late final Offset shoulderCenter;
   late final (Offset, Offset) shoulders;
   late final (Offset, Offset) hips;
   late final Offset neck;
@@ -205,9 +206,11 @@ class _Points {
   _Points(_Rig rig, FigureView view) {
     final roots = _Roots(rig.hip, rig.torso, view);
     hip = rig.hip;
+    shoulderCenter = roots.shoulderCenter;
+    shoulders = roots.shoulders;
+    hips = roots.hips;
     neck = roots.neck;
     head = neck + _polar(rig.head, _headOffset);
-    shoulder = roots.shoulders.$1;
     List<Offset> chain(Offset root, (double, double) a, double l1, double l2) {
       final joint = root + _polar(a.$1, l1);
       return [root, joint, joint + _polar(a.$2, l2)];
@@ -230,20 +233,28 @@ class _Points {
   }
 
   late final Offset hip;
+  late final Offset shoulderCenter;
+  late final (Offset, Offset) shoulders;
+  late final (Offset, Offset) hips;
   late final Offset neck;
   late final Offset head;
-  late final Offset shoulder;
   late final List<List<Offset>> limbs;
 
   /// Ujung jari kaki [dekat, jauh]; kosong jika telapak tidak digambar.
   late final List<Offset> toes;
 
-  Iterable<Offset> get all => [hip, neck, for (final l in limbs) ...l, ...toes];
+  Iterable<Offset> get all => [
+    hip,
+    shoulderCenter,
+    neck,
+    for (final l in limbs) ...l,
+    ...toes,
+  ];
 }
 
 // ---------------------------------------------------------------------------
 
-/// Figur garis yang memperagakan gerakan. Kosong jika belum ada posenya.
+/// Siluet atletis berproporsi yang memperagakan gerakan. Kosong jika belum ada posenya.
 class ExerciseFigure extends StatefulWidget {
   const ExerciseFigure({
     super.key,
@@ -314,7 +325,7 @@ class _ExerciseFigureState extends State<ExerciseFigure>
         final points = _Points(_lerpRig(_rigs[i], next, t), animation.view);
         for (final p in points.all) {
           bounds = bounds.expandToInclude(
-            Rect.fromCircle(center: p, radius: 0.03),
+            Rect.fromCircle(center: p, radius: 0.044),
           );
         }
         bounds = bounds.expandToInclude(
@@ -330,7 +341,7 @@ class _ExerciseFigureState extends State<ExerciseFigure>
         bounds = bounds.expandToInclude(Rect.fromLTRB(x - 0.02, 0, x, 0.9));
       }
     }
-    _bounds = bounds.inflate(0.04);
+    _bounds = bounds.inflate(0.05);
   }
 
   void _syncController() {
@@ -340,7 +351,7 @@ class _ExerciseFigureState extends State<ExerciseFigure>
         widget.frame == null &&
         animation != null &&
         animation.frames.length > 1 &&
-        !MediaQuery.of(context).disableAnimations;
+        !MediaQuery.disableAnimationsOf(context);
     if (shouldAnimate && _controller == null) {
       _controller = AnimationController(
         vsync: this,
@@ -423,6 +434,50 @@ class _FigurePainter extends CustomPainter {
   final FigureView view;
   final List<Prop> props;
 
+  /// Menggambar kapsul meruncing halus (tapered athletic limb/trunk) dari [a]
+  /// berjari-jari [r1] ke [b] berjari-jari [r2].
+  void _drawTaperedSegment(
+    Canvas canvas,
+    Offset a,
+    Offset b,
+    double r1,
+    double r2,
+    Paint paint,
+  ) {
+    final d = (b - a).distance;
+    if (d <= (r1 - r2).abs() + 1e-3) {
+      canvas.drawCircle(r1 >= r2 ? a : b, math.max(r1, r2), paint);
+      return;
+    }
+
+    final theta = math.atan2(b.dy - a.dy, b.dx - a.dx);
+    final alpha = math.acos(((r1 - r2) / d).clamp(-1.0, 1.0));
+    final aStart = theta + alpha;
+    final aSweep = 2 * (math.pi - alpha);
+    final bStart = theta - alpha;
+    final bSweep = 2 * alpha;
+
+    final path =
+        Path()
+          ..moveTo(
+            a.dx + math.cos(bStart) * r1,
+            a.dy + math.sin(bStart) * r1,
+          )
+          ..lineTo(
+            b.dx + math.cos(bStart) * r2,
+            b.dy + math.sin(bStart) * r2,
+          )
+          ..arcTo(Rect.fromCircle(center: b, radius: r2), bStart, bSweep, false)
+          ..lineTo(
+            a.dx + math.cos(aStart) * r1,
+            a.dy + math.sin(aStart) * r1,
+          )
+          ..arcTo(Rect.fromCircle(center: a, radius: r1), aStart, aSweep, false)
+          ..close();
+
+    canvas.drawPath(path, paint);
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
@@ -437,41 +492,50 @@ class _FigurePainter extends CustomPainter {
       dy + (bounds.bottom - p.dy) * scale,
     );
 
-    final stroke = 0.048 * scale;
-    final near =
-        Paint()
-          ..color = color
-          ..strokeWidth = stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..style = PaintingStyle.stroke;
-    final far =
+    final nearFill = Paint()..color = color;
+    final farFill =
         Paint()
           ..color =
-              view == FigureView.front ? color : color.withValues(alpha: 0.35)
-          ..strokeWidth = stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..style = PaintingStyle.stroke;
+              view == FigureView.front ? color : color.withValues(alpha: 0.34);
 
-    // Lantai.
+    // Garis lantai pendek terpusat dengan fade lembut di kedua ujung.
     final floorY = map(Offset.zero).dy;
+    final centerX = size.width / 2;
+    final floorSpan = math.min(size.width * 0.78, bounds.width * scale * 1.15);
+    final floorLeft = (centerX - floorSpan / 2).clamp(4.0, size.width / 2);
+    final floorRight = (centerX + floorSpan / 2).clamp(
+      size.width / 2,
+      size.width - 4.0,
+    );
+    final floorRect = Rect.fromLTRB(floorLeft, floorY - 1, floorRight, floorY + 1);
+    final floorPaint =
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              color.withValues(alpha: 0.0),
+              color.withValues(alpha: 0.26),
+              color.withValues(alpha: 0.26),
+              color.withValues(alpha: 0.0),
+            ],
+            stops: const [0.0, 0.2, 0.8, 1.0],
+          ).createShader(floorRect)
+          ..strokeWidth = math.max(1.2, 0.013 * scale)
+          ..strokeCap = StrokeCap.round;
     canvas.drawLine(
-      Offset(0, floorY),
-      Offset(size.width, floorY),
-      Paint()
-        ..color = color.withValues(alpha: 0.22)
-        ..strokeWidth = math.max(1, 0.012 * scale),
+      Offset(floorLeft, floorY),
+      Offset(floorRight, floorY),
+      floorPaint,
     );
 
-    // Benda bantu: garis tipis dengan isian samar, di belakang figur.
+    // Benda bantu (kursi, meja, dinding) dengan sudut halus.
     final propLine =
         Paint()
-          ..color = color.withValues(alpha: 0.45)
-          ..strokeWidth = math.max(1, 0.018 * scale)
+          ..color = color.withValues(alpha: 0.38)
+          ..strokeWidth = math.max(1, 0.016 * scale)
           ..style = PaintingStyle.stroke
           ..strokeJoin = StrokeJoin.round;
-    final propFill = Paint()..color = color.withValues(alpha: 0.08);
+    final propFill = Paint()..color = color.withValues(alpha: 0.07);
+    final propCorner = Radius.circular(math.max(2.0, 0.014 * scale));
     for (final prop in props) {
       final rect = prop.rect;
       if (rect != null) {
@@ -479,8 +543,9 @@ class _FigurePainter extends CustomPainter {
           map(Offset(rect.left, rect.top)),
           map(Offset(rect.right, rect.bottom)),
         );
-        canvas.drawRect(r, propFill);
-        canvas.drawRect(r, propLine);
+        final rr = RRect.fromRectAndRadius(r, propCorner);
+        canvas.drawRRect(rr, propFill);
+        canvas.drawRRect(rr, propLine);
       }
       final x = prop.wallX;
       if (x != null) {
@@ -488,37 +553,121 @@ class _FigurePainter extends CustomPainter {
       }
     }
 
-    void limb(List<Offset> l, Paint paint) {
-      final path =
-          Path()
-            ..moveTo(map(l[0]).dx, map(l[0]).dy)
-            ..lineTo(map(l[1]).dx, map(l[1]).dy)
-            ..lineTo(map(l[2]).dx, map(l[2]).dy);
-      canvas.drawPath(path, paint);
+    // Skala proporsi atletis.
+    final thighRoot = 0.030 * scale;
+    final kneeR = 0.022 * scale;
+    final ankleR = 0.015 * scale;
+    final armRoot = 0.023 * scale;
+    final elbowR = 0.018 * scale;
+    final wristR = 0.013 * scale;
+    final chestR = 0.042 * scale;
+    final waistR = 0.031 * scale;
+    final neckR = 0.018 * scale;
+
+    void drawLeg(int index, Paint paint) {
+      final l = points.limbs[index];
+      final p0 = map(l[0]);
+      final p1 = map(l[1]);
+      final p2 = map(l[2]);
+      _drawTaperedSegment(canvas, p0, p1, thighRoot, kneeR, paint);
+      _drawTaperedSegment(canvas, p1, p2, kneeR, ankleR, paint);
+      if (points.toes.isNotEmpty) {
+        final toe = map(points.toes[index - 2]);
+        _drawTaperedSegment(canvas, p2, toe, ankleR, ankleR * 0.78, paint);
+      }
     }
 
-    void toe(int leg, Paint paint) {
-      if (points.toes.isEmpty) return;
-      canvas.drawLine(
-        map(points.limbs[leg][2]),
-        map(points.toes[leg - 2]),
-        paint,
+    void drawArm(int index, Paint paint) {
+      final l = points.limbs[index];
+      final p0 = map(l[0]);
+      final p1 = map(l[1]);
+      final p2 = map(l[2]);
+      _drawTaperedSegment(canvas, p0, p1, armRoot, elbowR, paint);
+      _drawTaperedSegment(canvas, p1, p2, elbowR, wristR, paint);
+    }
+
+    void drawTorso() {
+      final hipPt = map(points.hip);
+      final shoulderCenterPt = map(points.shoulderCenter);
+      final neckPt = map(points.neck);
+
+      if (view == FigureView.front) {
+        final sL = map(points.shoulders.$1);
+        final sR = map(points.shoulders.$2);
+        final hL = map(points.hips.$1);
+        final hR = map(points.hips.$2);
+        final edgeR = 0.024 * scale;
+        final torsoPath =
+            Path()
+              ..moveTo(sL.dx, sL.dy)
+              ..lineTo(sR.dx, sR.dy)
+              ..lineTo(hR.dx, hR.dy)
+              ..lineTo(hL.dx, hL.dy)
+              ..close();
+        canvas.drawPath(torsoPath, nearFill);
+        _drawTaperedSegment(canvas, sL, sR, edgeR, edgeR, nearFill);
+        _drawTaperedSegment(canvas, sL, hL, edgeR, waistR * 0.78, nearFill);
+        _drawTaperedSegment(canvas, sR, hR, edgeR, waistR * 0.78, nearFill);
+        _drawTaperedSegment(
+          canvas,
+          hL,
+          hR,
+          waistR * 0.78,
+          waistR * 0.78,
+          nearFill,
+        );
+      } else {
+        _drawTaperedSegment(
+          canvas,
+          shoulderCenterPt,
+          hipPt,
+          chestR,
+          waistR,
+          nearFill,
+        );
+      }
+      _drawTaperedSegment(
+        canvas,
+        shoulderCenterPt,
+        neckPt,
+        neckR,
+        neckR * 0.85,
+        nearFill,
       );
     }
 
-    // Belakang → depan: tungkai jauh, badan, kepala, tungkai dekat.
-    limb(points.limbs[3], far);
-    toe(3, far);
-    limb(points.limbs[1], far);
-    canvas.drawLine(map(points.hip), map(points.neck), near);
-    canvas.drawCircle(
-      map(points.head),
-      _headRadius * scale,
-      Paint()..color = color,
-    );
-    limb(points.limbs[2], near);
-    toe(2, near);
-    limb(points.limbs[0], near);
+    // Urutan kedalaman: tungkai jauh -> torso -> kepala -> tungkai dekat.
+    drawLeg(3, farFill);
+    drawArm(1, farFill);
+    drawTorso();
+
+    final headPt = map(points.head);
+    final headR = _headRadius * scale;
+    canvas.drawCircle(headPt, headR, nearFill);
+
+    drawLeg(2, nearFill);
+    drawArm(0, nearFill);
+
+    // Titik aksen halus pada kepala & sendi utama saat ukuran figur cukup besar.
+    if (scale >= 72) {
+      final accentDotColor =
+          color.computeLuminance() > 0.5
+              ? Colors.black.withValues(alpha: 0.16)
+              : Colors.white.withValues(alpha: 0.22);
+      final dotPaint = Paint()..color = accentDotColor;
+
+      // Kilau halus di sisi atas-depan kepala.
+      canvas.drawCircle(
+        headPt + Offset(headR * 0.24, -headR * 0.26),
+        math.max(1.2, headR * 0.18),
+        dotPaint,
+      );
+
+      // Titik sendi halus di bahu & lutut dekat agar siluet terasa dinamis.
+      final jointDotR = math.max(1.1, 0.009 * scale);
+      canvas.drawCircle(map(points.limbs[0][0]), jointDotR, dotPaint);
+      canvas.drawCircle(map(points.limbs[2][1]), jointDotR, dotPaint);
+    }
   }
 
   @override

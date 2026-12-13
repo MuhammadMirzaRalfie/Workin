@@ -35,10 +35,15 @@ void startWorkout(BuildContext context, WorkoutProgram program) {
       foreground: p.tinta,
       label: 'Bersiap',
     ),
+    PhaseKind.sideSwitch => (
+      background: p.air,
+      foreground: p.onAir,
+      label: 'Ganti sisi',
+    ),
     PhaseKind.rest => (
       background: p.air,
       foreground: p.onAir,
-      label: 'Istirahat',
+      label: phase.isEmomRest ? 'Sisa waktu istirahat' : 'Istirahat',
     ),
     PhaseKind.exercise => switch (phase.step!.kind) {
       StepKind.main => (
@@ -137,7 +142,8 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
     } else if (_run.phaseIndex != before) {
       HapticFeedback.heavyImpact();
       SystemSound.play(SystemSoundType.click);
-    } else if (!_run.current.isReps && _run.remaining <= 3) {
+    } else if ((!_run.current.isReps || _run.current.isEmom) &&
+        _run.remaining <= 3) {
       HapticFeedback.selectionClick();
     }
   }
@@ -149,6 +155,14 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       _say(voiceCue(_run, phaseChanged: true));
     }
     if (_run.isFinished) _finish();
+  }
+
+  void _swapVariation(Exercise? Function() swapper) {
+    final swapped = swapper();
+    if (swapped == null) return;
+    setState(() {});
+    HapticFeedback.selectionClick();
+    _say(swapCue(swapped));
   }
 
   Future<void> _finish() async {
@@ -165,6 +179,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       calories: _run.calories,
       exercisesDone: _run.exercisesDone,
       focus: widget.program.focus,
+      records: _run.records,
     );
     await AppScope.read(context).addSession(session);
     if (!mounted) return;
@@ -222,10 +237,26 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
     }
   }
 
+  List<String> _phaseBadges(WorkoutPhase phase) {
+    final badges = <String>[];
+    if (phase.isTabata && phase.totalRounds > 0) {
+      badges.add('Tabata · Ronde ${phase.roundNumber}/${phase.totalRounds}');
+    } else if ((phase.isEmom || phase.isEmomRest) && phase.totalRounds > 0) {
+      badges.add('EMOM · Menit ${phase.roundNumber}/${phase.totalRounds}');
+    }
+    if (phase.kind == PhaseKind.sideSwitch) {
+      badges.add('Ganti sisi kanan');
+    } else if (phase.kind == PhaseKind.exercise &&
+        phase.side != ExerciseSide.none) {
+      badges.add(phase.side.label);
+    }
+    return badges;
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final reduceMotion = MediaQuery.of(context).disableAnimations;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final voiceOn = AppScope.of(context).voiceEnabled;
     final phase = _run.isFinished ? _run.phases.last : _run.current;
     final step = phase.step;
@@ -236,21 +267,40 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       context.palette,
     );
     final fg = look.foreground;
-    final fgSoft = fg.withValues(alpha: 0.72);
+    final fgSoft = fg.withValues(alpha: 0.76);
+    final badges = _phaseBadges(phase);
 
-    // Saat istirahat/bersiap, peragakan gerakan berikutnya.
-    final figureStep = phase.kind == PhaseKind.exercise ? step : upcoming;
+    // Saat istirahat/bersiap, peragakan gerakan berikutnya; saat ganti sisi,
+    // tetap tampilkan gerakan aktif.
+    final figureStep =
+        (phase.kind == PhaseKind.exercise ||
+                phase.kind == PhaseKind.sideSwitch)
+            ? step
+            : upcoming;
     final figureId =
         figureStep != null && ExerciseFigure.hasPose(figureStep.exercise.id)
             ? figureStep.exercise.id
             : null;
 
     final String bigNumber;
-    if (phase.isReps) {
-      bigNumber = '×${step!.reps}';
+    if (phase.kind == PhaseKind.exercise && phase.isReps) {
+      bigNumber = '×${_run.currentValue}';
     } else {
       bigNumber = _run.isFinished ? '0' : '${_run.remaining}';
     }
+
+    final showAdjust =
+        !_run.isFinished &&
+        phase.kind == PhaseKind.exercise &&
+        phase.isMain &&
+        (phase.isReps || !phase.isEmom);
+    final easier = _run.easierExercise;
+    final harder = _run.harderExercise;
+    final showVariations =
+        !_run.isFinished &&
+        phase.kind == PhaseKind.exercise &&
+        phase.isMain &&
+        (easier != null || harder != null);
 
     final String title;
     final String detail;
@@ -258,6 +308,9 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       case PhaseKind.exercise:
         title = step!.exercise.name;
         detail = step.exercise.cue;
+      case PhaseKind.sideSwitch:
+        title = step!.exercise.name;
+        detail = 'Siapkan posisi sisi kanan sebelum hitung mundur habis.';
       case PhaseKind.ready || PhaseKind.rest:
         title =
             upcoming == null
@@ -265,6 +318,12 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                 : 'Berikutnya: ${upcoming.exercise.name}';
         detail = upcoming?.exercise.cue ?? '';
     }
+
+    final switchDuration =
+        reduceMotion ? Duration.zero : const Duration(milliseconds: 200);
+    final phaseTotal = _run.currentPhaseSeconds;
+    final timerProgress =
+        phaseTotal > 0 ? (_run.remaining / phaseTotal).clamp(0.0, 1.0) : 0.0;
 
     return PopScope(
       canPop: false,
@@ -278,8 +337,8 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                 : SystemUiOverlayStyle.dark,
         child: AnimatedContainer(
           duration:
-              reduceMotion ? Duration.zero : const Duration(milliseconds: 450),
-          curve: Curves.easeOut,
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
           color: look.background,
           child: Scaffold(
             backgroundColor: Colors.transparent,
@@ -361,7 +420,7 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                       child: Center(
                         child: SingleChildScrollView(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
+                            horizontal: 12,
                             vertical: 12,
                           ),
                           child: Column(
@@ -373,29 +432,129 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                                   color: fg,
                                 ),
                               ),
+                              if (badges.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  alignment: WrapAlignment.center,
+                                  children: [
+                                    for (final badge in badges)
+                                      _PhaseBadge(label: badge, fg: fg),
+                                  ],
+                                ),
+                              ],
                               if (figureId != null) ...[
                                 const SizedBox(height: 12),
-                                SizedBox(
-                                  width: 260,
-                                  height: 150,
-                                  child: ExerciseFigure(
-                                    exerciseId: figureId,
-                                    color: fg,
+                                AnimatedSwitcher(
+                                  duration: switchDuration,
+                                  switchInCurve: Curves.easeOutCubic,
+                                  switchOutCurve: Curves.easeOutCubic,
+                                  child: SizedBox(
+                                    key: ValueKey(figureId),
+                                    width: 240,
+                                    height: 140,
+                                    child: ExerciseFigure(
+                                      exerciseId: figureId,
+                                      color: fg,
+                                    ),
                                   ),
                                 ),
                               ],
                               const SizedBox(height: 8),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  bigNumber,
-                                  style: numeralStyle(
-                                    figureId != null ? 128 : 168,
-                                    color: fg,
+                              if (showAdjust)
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    _QuickAdjustButton(
+                                      tooltip:
+                                          phase.isReps
+                                              ? 'Kurangi 1 repetisi'
+                                              : 'Kurangi 5 detik',
+                                      fg: fg,
+                                      icon:
+                                          phase.isReps
+                                              ? Icons.remove_rounded
+                                              : null,
+                                      label: phase.isReps ? null : '-5',
+                                      onPressed:
+                                          (phase.isReps
+                                                  ? _run.currentValue > 1
+                                                  : _run.remaining > 1)
+                                              ? () => setState(
+                                                () => _run.adjustCurrentValue(
+                                                  phase.isReps ? -1 : -5,
+                                                ),
+                                              )
+                                              : null,
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          bigNumber,
+                                          style: numeralStyle(
+                                            figureId != null ? 116 : 156,
+                                            color: fg,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    _QuickAdjustButton(
+                                      tooltip:
+                                          phase.isReps
+                                              ? 'Tambah 1 repetisi'
+                                              : 'Tambah 5 detik',
+                                      fg: fg,
+                                      icon:
+                                          phase.isReps
+                                              ? Icons.add_rounded
+                                              : null,
+                                      label: phase.isReps ? null : '+5',
+                                      onPressed:
+                                          () => setState(
+                                            () => _run.adjustCurrentValue(
+                                              phase.isReps ? 1 : 5,
+                                            ),
+                                          ),
+                                    ),
+                                  ],
+                                )
+                              else
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    bigNumber,
+                                    style: numeralStyle(
+                                      figureId != null ? 124 : 164,
+                                      color: fg,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              if (phase.isReps)
+                              if (phase.kind == PhaseKind.exercise &&
+                                  phase.isReps &&
+                                  phase.isEmom) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${formatClock(_run.remaining)} tersisa di menit ini',
+                                  style: textTheme.bodyMedium?.copyWith(
+                                    color: fgSoft,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SizedBox(
+                                  width: 160,
+                                  child: LinearProgressIndicator(
+                                    value: timerProgress,
+                                    minHeight: 3,
+                                    color: fg,
+                                    backgroundColor: fg.withValues(alpha: 0.18),
+                                  ),
+                                ),
+                              ] else if (phase.kind == PhaseKind.exercise &&
+                                  phase.isReps)
                                 Text(
                                   step!.perSide
                                       ? 'per sisi, ${formatClock(_run.spentInPhase)} berjalan'
@@ -404,13 +563,13 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                                     color: fgSoft,
                                   ),
                                 )
-                              else if (!_run.isFinished)
+                              else if (!_run.isFinished) ...[
                                 Padding(
                                   padding: const EdgeInsets.only(top: 4),
                                   child: SizedBox(
                                     width: 160,
                                     child: LinearProgressIndicator(
-                                      value: _run.remaining / phase.seconds,
+                                      value: timerProgress,
                                       minHeight: 3,
                                       color: fg,
                                       backgroundColor: fg.withValues(
@@ -419,22 +578,80 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                                     ),
                                   ),
                                 ),
-                              const SizedBox(height: 24),
-                              Text(
-                                title,
-                                textAlign: TextAlign.center,
-                                style: textTheme.headlineMedium?.copyWith(
-                                  color: fg,
+                                if (phase.isEmom) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Tekan Selesai jika target menit ini tuntas',
+                                    textAlign: TextAlign.center,
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: fgSoft,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                              const SizedBox(height: 20),
+                              AnimatedSwitcher(
+                                duration: switchDuration,
+                                switchInCurve: Curves.easeOutCubic,
+                                switchOutCurve: Curves.easeOutCubic,
+                                child: Column(
+                                  key: ValueKey('$title|$detail'),
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      title,
+                                      textAlign: TextAlign.center,
+                                      style: textTheme.headlineMedium?.copyWith(
+                                        color: fg,
+                                      ),
+                                    ),
+                                    if (detail.isNotEmpty) ...[
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        detail,
+                                        textAlign: TextAlign.center,
+                                        style: textTheme.bodyLarge?.copyWith(
+                                          color: fgSoft,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 10),
-                              Text(
-                                detail,
-                                textAlign: TextAlign.center,
-                                style: textTheme.bodyLarge?.copyWith(
-                                  color: fgSoft,
+                              if (showVariations) ...[
+                                const SizedBox(height: 16),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  alignment: WrapAlignment.center,
+                                  children: [
+                                    if (easier != null)
+                                      _VariationButton(
+                                        label: 'Lebih ringan',
+                                        semanticsLabel:
+                                            'Ganti lebih ringan ke ${easier.name}',
+                                        icon: Icons.arrow_downward_rounded,
+                                        fg: fg,
+                                        onPressed:
+                                            () => _swapVariation(
+                                              _run.stepEasier,
+                                            ),
+                                      ),
+                                    if (harder != null)
+                                      _VariationButton(
+                                        label: 'Lebih berat',
+                                        semanticsLabel:
+                                            'Ganti lebih berat ke ${harder.name}',
+                                        icon: Icons.arrow_upward_rounded,
+                                        fg: fg,
+                                        onPressed:
+                                            () => _swapVariation(
+                                              _run.stepHarder,
+                                            ),
+                                      ),
+                                  ],
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                         ),
@@ -442,9 +659,10 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
                     ),
                     if (phase.kind == PhaseKind.exercise && upcoming != null)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
                         child: Text(
                           'Berikutnya: ${upcoming.exercise.name}, ${upcoming.target}',
+                          textAlign: TextAlign.center,
                           style: textTheme.bodySmall?.copyWith(color: fgSoft),
                         ),
                       ),
@@ -495,6 +713,16 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
       PhaseKind.ready => [
         primary('Mulai', Icons.skip_next_rounded, () => _act(_run.skip)),
       ],
+      PhaseKind.sideSwitch => [
+        primary(
+          'Mulai sisi kanan',
+          Icons.skip_next_rounded,
+          () => _act(_run.skip),
+        ),
+      ],
+      PhaseKind.rest when phase.isEmomRest => [
+        primary('Lanjut', Icons.skip_next_rounded, () => _act(_run.skip)),
+      ],
       PhaseKind.rest => [
         secondary(
           '+20 dtk',
@@ -502,6 +730,14 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
           () => setState(() => _run.extendRest(20)),
         ),
         primary('Mulai', Icons.skip_next_rounded, () => _act(_run.skip)),
+      ],
+      PhaseKind.exercise when phase.isEmom => [
+        secondary('Lewati', Icons.skip_next_rounded, () => _act(_run.skip)),
+        primary(
+          'Selesai',
+          Icons.check_rounded,
+          () => _act(_run.completeEmomWork),
+        ),
       ],
       PhaseKind.exercise when phase.isReps => [
         secondary('Lewati', Icons.skip_next_rounded, () => _act(_run.skip)),
@@ -524,6 +760,130 @@ class _WorkoutPlayerScreenState extends State<WorkoutPlayerScreen> {
           buttons[i],
         ],
       ],
+    );
+  }
+}
+
+class _PhaseBadge extends StatelessWidget {
+  const _PhaseBadge({required this.label, required this.fg});
+
+  final String label;
+  final Color fg;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: fg.withValues(alpha: 0.14),
+        border: Border.all(color: fg.withValues(alpha: 0.32)),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(color: fg),
+      ),
+    );
+  }
+}
+
+class _QuickAdjustButton extends StatelessWidget {
+  const _QuickAdjustButton({
+    required this.tooltip,
+    required this.fg,
+    required this.onPressed,
+    this.icon,
+    this.label,
+  });
+
+  final String tooltip;
+  final Color fg;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    final color = enabled ? fg : fg.withValues(alpha: 0.35);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: tooltip,
+      child: Tooltip(
+        message: tooltip,
+        child: OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(44, 44),
+            maximumSize: const Size(52, 48),
+            padding: EdgeInsets.zero,
+            foregroundColor: color,
+            disabledForegroundColor: fg.withValues(alpha: 0.35),
+            side: BorderSide(
+              color:
+                  enabled
+                      ? fg.withValues(alpha: 0.55)
+                      : fg.withValues(alpha: 0.22),
+              width: 1.25,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+          onPressed: onPressed,
+          child:
+              icon != null
+                  ? Icon(icon, size: 22)
+                  : Text(
+                    label ?? '',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelMedium?.copyWith(color: color),
+                  ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VariationButton extends StatelessWidget {
+  const _VariationButton({
+    required this.label,
+    required this.semanticsLabel,
+    required this.icon,
+    required this.fg,
+    required this.onPressed,
+  });
+
+  final String label;
+  final String semanticsLabel;
+  final IconData icon;
+  final Color fg;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: semanticsLabel,
+      child: Tooltip(
+        message: semanticsLabel,
+        child: OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(44, 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            foregroundColor: fg,
+            side: BorderSide(color: fg.withValues(alpha: 0.5), width: 1.25),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            textStyle: Theme.of(context).textTheme.labelMedium,
+          ),
+          onPressed: onPressed,
+          icon: Icon(icon, size: 16),
+          label: Text(label),
+        ),
+      ),
     );
   }
 }

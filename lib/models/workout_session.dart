@@ -11,6 +11,46 @@ enum Effort {
   final String label;
 }
 
+/// Catatan pencapaian aktual satu gerakan inti dalam sebuah sesi.
+class ExerciseRecord {
+  const ExerciseRecord({
+    required this.exerciseId,
+    required this.exerciseName,
+    this.actualReps = 0,
+    this.actualSeconds = 0,
+    required this.isReps,
+    this.perSide = false,
+  });
+
+  final String exerciseId;
+  final String exerciseName;
+  final int actualReps;
+  final int actualSeconds;
+  final bool isReps;
+  final bool perSide;
+
+  /// Nilai pencapaian utama: repetisi untuk gerakan repetisi, detik untuk berwaktu.
+  int get value => isReps ? actualReps : actualSeconds;
+
+  Map<String, dynamic> toJson() => {
+    'exerciseId': exerciseId,
+    'exerciseName': exerciseName,
+    'actualReps': actualReps,
+    'actualSeconds': actualSeconds,
+    'isReps': isReps,
+    'perSide': perSide,
+  };
+
+  factory ExerciseRecord.fromJson(Map<String, dynamic> json) => ExerciseRecord(
+    exerciseId: json['exerciseId'] as String,
+    exerciseName: json['exerciseName'] as String,
+    actualReps: json['actualReps'] as int? ?? 0,
+    actualSeconds: json['actualSeconds'] as int? ?? 0,
+    isReps: json['isReps'] as bool? ?? false,
+    perSide: json['perSide'] as bool? ?? false,
+  );
+}
+
 /// Satu sesi latihan yang sudah selesai (atau diakhiri lebih awal).
 class WorkoutSession {
   const WorkoutSession({
@@ -23,6 +63,7 @@ class WorkoutSession {
     required this.exercisesDone,
     this.focus,
     this.effort,
+    this.records = const [],
   });
 
   final String id;
@@ -39,6 +80,9 @@ class WorkoutSession {
   /// null jika belum dinilai.
   final Effort? effort;
 
+  /// Rekap pencapaian aktual per gerakan inti yang diselesaikan pada sesi ini.
+  final List<ExerciseRecord> records;
+
   WorkoutSession withEffort(Effort? effort) => WorkoutSession(
     id: id,
     programId: programId,
@@ -49,6 +93,7 @@ class WorkoutSession {
     exercisesDone: exercisesDone,
     focus: focus,
     effort: effort,
+    records: records,
   );
 
   WorkoutSession copyWith({
@@ -56,6 +101,7 @@ class WorkoutSession {
     String? programName,
     BodyFocus? focus,
     Effort? effort,
+    List<ExerciseRecord>? records,
   }) => WorkoutSession(
     id: id,
     programId: programId ?? this.programId,
@@ -66,6 +112,7 @@ class WorkoutSession {
     exercisesDone: exercisesDone,
     focus: focus ?? this.focus,
     effort: effort ?? this.effort,
+    records: records ?? this.records,
   );
 
   Map<String, dynamic> toJson() => {
@@ -78,10 +125,13 @@ class WorkoutSession {
     'exercisesDone': exercisesDone,
     if (focus != null) 'focus': focus!.name,
     if (effort != null) 'effort': effort!.name,
+    if (records.isNotEmpty)
+      'records': [for (final r in records) r.toJson()],
   };
 
   factory WorkoutSession.fromJson(Map<String, dynamic> json) {
     final rawFocus = json['focus'] as String?;
+    final rawRecords = json['records'] as List<dynamic>?;
     return WorkoutSession(
       id: json['id'] as String,
       programId: json['programId'] as String,
@@ -92,6 +142,13 @@ class WorkoutSession {
       exercisesDone: json['exercisesDone'] as int? ?? 0,
       focus: rawFocus == null ? null : BodyFocus.fromLegacyName(rawFocus),
       effort: Effort.values.asNameMap()[json['effort']],
+      records:
+          rawRecords == null
+              ? const []
+              : [
+                for (final r in rawRecords)
+                  ExerciseRecord.fromJson(r as Map<String, dynamic>),
+              ],
     );
   }
 }

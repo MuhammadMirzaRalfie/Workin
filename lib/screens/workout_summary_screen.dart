@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/workout_session.dart';
+import '../services/pr_tracker.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../utils/format.dart';
@@ -21,12 +22,14 @@ class WorkoutSummaryScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
+    final p = context.palette;
     final textTheme = Theme.of(context).textTheme;
     final complete = session.exercisesDone >= totalExercises;
     // Ambil versi terbaru dari state supaya penilaian langsung terlihat.
     final effort =
         state.sessions.where((s) => s.id == session.id).firstOrNull?.effort;
     final advice = effort == null ? null : state.levelAdvice;
+    final newPrs = detectNewPrs(session, state.sessions);
 
     return Scaffold(
       body: SafeArea(
@@ -37,14 +40,14 @@ class WorkoutSummaryScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(top: 48, bottom: 20),
+                  padding: const EdgeInsets.only(top: 32, bottom: 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         session.programName,
                         style: textTheme.titleSmall?.copyWith(
-                          color: context.palette.matrasTeks,
+                          color: p.matrasTeks,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -52,24 +55,24 @@ class WorkoutSummaryScreen extends StatelessWidget {
                         complete ? 'Latihan selesai' : 'Latihan tercatat',
                         style: textTheme.headlineMedium,
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Text(
                         complete
                             ? 'Semua gerakan sudah kamu kerjakan.'
                             : 'Sebagian gerakan dilewati, tapi yang sudah '
                                 'dikerjakan tetap masuk catatan.',
                         style: textTheme.bodyMedium?.copyWith(
-                          color: context.palette.tintaPudar,
+                          color: p.tintaPudar,
                         ),
                       ),
-                      const SizedBox(height: 40),
+                      const SizedBox(height: 32),
                       Metric(
                         value: formatNumber(session.calories),
                         unit: 'kkal',
                         label: 'perkiraan kalori terbakar',
                         size: 96,
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 24),
                       const Divider(),
                       const SizedBox(height: 20),
                       Row(
@@ -88,9 +91,13 @@ class WorkoutSummaryScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 36),
+                      if (newPrs.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        _NewPrSection(prs: newPrs),
+                      ],
+                      const SizedBox(height: 32),
                       Text('Bagaimana rasanya?', style: textTheme.titleMedium),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
                         'Penilaianmu dipakai untuk menyarankan kapan naik '
                         'atau turun level.',
@@ -133,6 +140,84 @@ class WorkoutSummaryScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _NewPrSection extends StatelessWidget {
+  const _NewPrSection({required this.prs});
+
+  final List<NewPersonalRecord> prs;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    final beatenCount = prs.where((pr) => !pr.isFirstRecord).length;
+    final subtitle =
+        beatenCount == prs.length
+            ? '${prs.length} gerakan melampaui rekor sebelumnya.'
+            : '${prs.length} catatan terbaik baru dari sesi ini.';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Rekor baru', style: textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(subtitle, style: textTheme.bodySmall),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: p.permukaan,
+            border: Border.all(color: p.garis),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            children: [
+              for (var i = 0; i < prs.length; i++) ...[
+                if (i > 0) const Divider(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              prs[i].exerciseName,
+                              style: textTheme.titleSmall?.copyWith(
+                                color: p.tinta,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              prs[i].isFirstRecord
+                                  ? 'Catatan pertama'
+                                  : '${prs[i].formattedPreviousBest} → ${prs[i].formattedNewValue}',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: p.tintaPudar,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        prs[i].formattedNewValue,
+                        style: numeralStyle(24, color: p.matrasTeks),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

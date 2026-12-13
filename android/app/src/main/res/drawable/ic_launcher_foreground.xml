@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monogram geometris W (putih bersih, seluruh goresan di dalam zona aman 66dp) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32,40 L41,67 L54,48 L67,67 L76,40"
+        android:strokeColor="#F2F5F1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="7.5" />
+    <!-- Garis matras aksen kunyit di bawah monogram -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M41,76 L67,76"
+        android:strokeColor="#E3A92B"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+</vector>

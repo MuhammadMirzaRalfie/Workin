@@ -7,22 +7,29 @@ selesai satu sesi kerja.
 
 ## Ringkasan terakhir
 
-**12 Des 2026**: Rancangan **Workin v3** terkunci sejak 10 Des (8 kategori
-fungsional, split fleksibel, pemutar pintar, 4 tab + kalender in-app & ekspor
-kalender HP, notifikasi pintar, progress tracker hybrid, backup JSON, nama &
-ikon launcher). Blueprint ringkas ada di [BLUEPRINT.pdf](BLUEPRINT.pdf); spec &
-tiket kerja v3 ada di `.scratch/workin-v3/`.
+**13 Des 2026**: Seluruh implementasi kode **Workin v3 (Fase 1–5)** selesai!
+Semua fitur terkunci telah dibangun dan diverifikasi: pustaka 8 kategori
+fungsional + tangga progresi & figur animasi, mesin split & jadwal Sen–Min
+fleksibel, pemutar pintar (ganti variasi cepat, Tabata/EMOM, Kiri/Kanan
+otomatis, catatan `+/-` & deteksi PR), navigasi 4 tab + kalender in-app + ekspor
+kalender HP (Intent & `.ics`), notifikasi kontekstual + Smart Skip + pengingat
+jaga streak, progress tracker hybrid (streak, tren mingguan/bulanan,
+keseimbangan otot 7/30 hari, PR & tangga progresi), backup/restore JSON lokal
+tervalidasi, serta identitas & adaptive icon Android **Workin**.
 
-Status kode saat ini di akhir v2: `flutter analyze` bersih, **50 tes lolos**,
-dan **build APK release berhasil**
-(`build/app/outputs/flutter-apk/app-release.apk`, 22,4 MB) — **belum diuji di HP
-fisik**. Konfigurasi agent skills (`AGENTS.md`, `docs/agents/`, label triage)
-diarahkan ke GitHub Issues (`MuhammadMirzaRalfie/Workin`).
+Status verifikasi akhir v3:
+- `flutter analyze`: **0 issues**
+- `flutter test`: **114 tes lolos (100%)**
+- `flutter build apk --release`: **berhasil**
+  (`build/app/outputs/flutter-apk/app-release.apk`, **22,8 MB** / 23.878.152 byte)
+- Audit desain anti-slop (`.scratch/workin-v3/design-system-antislop.md`):
+  **lolos** (zero violet/neon, padding 20px konsisten, 1 gaya kartu, mode terang
+  & gelap bersih, nol overflow di 360dp).
 
 Repo: https://github.com/MuhammadMirzaRalfie/Workin (branch `main`).
 
-Langkah berikutnya: pasang `app-release.apk` di HP Android untuk verifikasi sisa
-checklist v2, atau mulai implementasi **Fase 1 (Fondasi Pustaka & Model Data)**.
+Langkah berikutnya: pasang `app-release.apk` di HP Android fisik untuk
+menyelesaikan checklist uji perangkat di bawah.
 
 ---
 
@@ -43,49 +50,46 @@ checklist v2, atau mulai implementasi **Fase 1 (Fondasi Pustaka & Model Data)**.
 |---|---|---|---|
 | F1 | Panduan suara | [~] | Logika & UI selesai dan dites. Suara asli TTS belum didengar di HP |
 | F2 | Penilaian + saran level | [x] | Ringkasan latihan, kartu saran di beranda |
-| F3 | Program 4 minggu | [x] | Tab Latihan → kartu "Program 4 minggu"; beranda ikut rencana |
+| F3 | Program 4 minggu | [x] | Ditingkatkan menjadi mesin split fleksibel Sen–Min di v3 |
 | F4 | Latihan buatan sendiri | [x] | Tab Latihan → "Latihanku" → Buat latihan |
-| F5 | Pengingat latihan | [~] | UI & jadwal selesai. Notifikasi asli belum dicoba di HP |
+| F5 | Pengingat latihan | [~] | Ditingkatkan ke notifikasi kontekstual + Smart Skip + streak di v3 |
 | F7 | Catatan berat badan | [x] | Tab Progres → "Berat badan", grafik garis |
-
-### Perlu dicek di HP (setelah build)
-
-- [x] Build Android lolos (`app-release.apk`, 22,4 MB). Paket baru:
-      `flutter_tts` 4.2.3, `flutter_local_notifications` 19.5.0, `timezone`
-      0.10.1; desugaring aktif di `android/app/build.gradle.kts`.
-- [ ] Suara TTS bahasa Indonesia terdengar dan tidak terpotong. Jika HP belum
-      punya suara Indonesia, unduh di Setelan → Bahasa → Text-to-speech.
-- [ ] Izin notifikasi muncul saat pengingat dinyalakan (Android 13+).
-- [ ] Notifikasi pengingat muncul di jam yang dipilih (coba set 2–3 menit ke
-      depan). Di HP Xiaomi/MIUI, mungkin perlu mengizinkan "Autostart" /
-      menonaktifkan penghemat baterai untuk app ini.
-- [ ] Ikon notifikasi tampil (ikon putih barbel).
-- [ ] Geser urutan gerakan di editor latihan buatan (tahan lalu geser).
-
-### Batasan yang diketahui
-
-- Pengingat tetap muncul walau hari itu sudah latihan.
-- Jadwal pengingat bisa meleset beberapa menit (mode tidak-eksak, tanpa izin
-  alarm presisi).
-- Grafik berat hanya menampilkan label titik terakhir. Sentuh dan geser untuk
-  melihat nilai titik lain.
-- Sesi lama tidak dihitung ulang kalorinya saat berat berubah.
-- Figur: push-up lebar/diamond terlihat sama dengan push-up biasa; Y-T raise
-  hanya fase Y; pike push-up kaki di kursi memakai figur pike biasa.
 
 ---
 
-## Versi 3 (Rencana Aktif — 5 Fase)
+## Versi 3 (Implementasi 5 Fase — Selesai)
 
 Spec induk: GitHub Issue **#1** (`.scratch/workin-v3/spec.md`) | Blueprint: [BLUEPRINT.pdf](BLUEPRINT.pdf).
 
 | Fase | Fokus | Status | Issue GitHub |
 |---|---|---|---|
-| Fase 1 | 8 kategori fungsional, gerakan Pull/Core/HIIT/Mobilitas, tangga progresi, figur animasi, migrasi data | [ ] | [#3](https://github.com/MuhammadMirzaRalfie/Workin/issues/3) |
-| Fase 2 | Mesin split & jadwal hari (Sen–Min), opsi mobilitas hari istirahat, catch-up, update Beranda & Latihan | [ ] | [#4](https://github.com/MuhammadMirzaRalfie/Workin/issues/4) *(blocked by #3)* |
-| Fase 3 | Pemutar pintar: ganti variasi cepat, HIIT Tabata/EMOM, Kiri/Kanan otomatis, tombol +/- & pencatatan PR | [ ] | [#5](https://github.com/MuhammadMirzaRalfie/Workin/issues/5) *(blocked by #3)* |
-| Fase 4 | Navigasi 4 tab, tab Kalender in-app, ekspor/sinkron Kalender HP, notifikasi kontekstual + Smart Skip + streak | [ ] | [#6](https://github.com/MuhammadMirzaRalfie/Workin/issues/6) *(blocked by #4)* |
-| Fase 5 | Progress tracker hybrid (streak, keseimbangan otot, tren bulanan, PR), backup/restore JSON, ikon & nama Workin, uji HP | [ ] | [#7](https://github.com/MuhammadMirzaRalfie/Workin/issues/7) *(blocked by #5, #6)* |
+| Fase 1 | 8 kategori fungsional, gerakan Pull/Core/HIIT/Mobilitas, tangga progresi, figur animasi, migrasi data | [x] | [#3](https://github.com/MuhammadMirzaRalfie/Workin/issues/3) |
+| Fase 2 | Mesin split & jadwal hari (Sen–Min), opsi mobilitas hari istirahat, catch-up, update Beranda & Latihan | [x] | [#4](https://github.com/MuhammadMirzaRalfie/Workin/issues/4) |
+| Fase 3 | Pemutar pintar: ganti variasi cepat, HIIT Tabata/EMOM, Kiri/Kanan otomatis, tombol +/- & pencatatan PR | [x] | [#5](https://github.com/MuhammadMirzaRalfie/Workin/issues/5) |
+| Fase 4 | Navigasi 4 tab, tab Kalender in-app, ekspor/sinkron Kalender HP, notifikasi kontekstual + Smart Skip + streak | [x] | [#6](https://github.com/MuhammadMirzaRalfie/Workin/issues/6) |
+| Fase 5 | Progress tracker hybrid (streak, keseimbangan otot, tren bulanan, PR), backup/restore JSON, ikon & nama Workin, verifikasi rilis | [x] | [#7](https://github.com/MuhammadMirzaRalfie/Workin/issues/7) |
+
+### Checklist verifikasi di HP Android fisik
+
+- [x] Build Android release lolos (`build/app/outputs/flutter-apk/app-release.apk`, 22,8 MB). Paket terkunci: `flutter_tts` 4.2.3, `flutter_local_notifications` 19.5.0, `timezone` 0.10.1, `wakelock_plus` 1.2.10; desugaring aktif.
+- [ ] Ikon launcher **Workin** (matras hijau + monogram W putih + aksen kunyit) dan label aplikasi **Workin** tampil rapi di home screen & app drawer.
+- [ ] Suara TTS bahasa Indonesia terdengar dan tidak terpotong (termasuk aba-aba Kiri/Kanan & HIIT). Jika HP belum punya suara Indonesia, unduh di Setelan → Bahasa → Text-to-speech.
+- [ ] Izin notifikasi muncul saat pengingat dinyalakan (Android 13+) dan ikon notifikasi tampil.
+- [ ] Notifikasi kontekstual muncul di jam pilihan, serta **Smart Skip** membatalkan pengingat hari itu setelah menyelesaikan 1 sesi latihan.
+- [ ] Ekspor ke Kalender HP (Android Calendar Intent & berbagi `.ics`) berjalan mulus.
+- [ ] Siklus **Ekspor JSON → Salin/Bagikan → Pulihkan cadangan** berjalan lancar di Pengaturan.
+- [ ] Geser urutan gerakan di editor latihan buatan (tahan lalu geser) berjalan mulus.
+
+### Batasan yang diketahui
+
+- Jadwal pengingat bisa meleset beberapa menit (mode tidak-eksak, tanpa izin
+  alarm presisi). Di HP Xiaomi/MIUI, mungkin perlu mengizinkan "Autostart" /
+  menonaktifkan penghemat baterai.
+- Grafik berat hanya menampilkan label titik terakhir. Sentuh dan geser untuk
+  melihat nilai titik lain.
+- Sesi lama tidak dihitung ulang kalorinya saat berat berubah.
+- Figur: push-up lebar/diamond terlihat sama dengan push-up biasa; Y-T raise
+  hanya fase Y; pike push-up kaki di kursi memakai figur pike biasa.
 
 ---
 
@@ -108,3 +112,4 @@ Spec induk: GitHub Issue **#1** (`.scratch/workin-v3/spec.md`) | Blueprint: [BLU
 | 23 Okt 2026 | Git + push ke GitHub (Workin), README dengan 11 tangkapan layar |
 | 10 Des 2026 | Brainstorming & kunci rancangan v3, setup `AGENTS.md` + `docs/agents/`, buat spec/tiket v3 & `docs/BLUEPRINT.pdf` |
 | 12 Des 2026 | Pindah issue tracker agent skills ke GitHub Issues + buat label triage; pasang Android SDK & build APK release lolos (22,4 MB) |
+| 13 Des 2026 | Implementasi penuh Workin v3 Fase 1–5 (114 tes lolos, 0 issues analyze, APK release 22,8 MB dengan identitas & adaptive icon Workin) |

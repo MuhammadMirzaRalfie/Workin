@@ -42,6 +42,14 @@ const _monthFullNames = [
 String formatMonthYear(DateTime d) =>
     '${_monthFullNames[d.month - 1]} ${d.year}';
 
+/// Nama bulan singkat (1–12): 1 -> "Jan", 12 -> "Des".
+String formatShortMonth(int month) =>
+    _monthNames[(month - 1).clamp(0, _monthNames.length - 1)];
+
+/// Contoh: (2026, 12) -> "Des 2026".
+String formatShortMonthYear(int year, int month) =>
+    '${formatShortMonth(month)} $year';
+
 /// Inisial hari Senin–Minggu untuk label grafik.
 const dayInitials = ['S', 'S', 'R', 'K', 'J', 'S', 'M'];
 

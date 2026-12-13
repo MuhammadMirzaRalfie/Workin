@@ -10,6 +10,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     companion object {
         private const val CALENDAR_CHANNEL = "com.homeworkout.home_workout/calendar"
+        private const val BACKUP_CHANNEL = "com.homeworkout.home_workout/backup"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -63,6 +64,42 @@ class MainActivity : FlutterActivity() {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_SUBJECT, subject)
                         putExtra(Intent.EXTRA_TEXT, icsContent)
+                    }
+                    val chooser = Intent.createChooser(sendIntent, subject)
+
+                    val launched = try {
+                        startActivity(chooser)
+                        true
+                    } catch (_: ActivityNotFoundException) {
+                        false
+                    } catch (_: SecurityException) {
+                        false
+                    }
+                    result.success(launched)
+                }
+
+                else -> result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            BACKUP_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "shareBackup" -> {
+                    val content = call.argument<String>("content") ?: ""
+                    val subject = call.argument<String>("subject") ?: "Cadangan Data Workin"
+
+                    if (content.isEmpty()) {
+                        result.success(false)
+                        return@setMethodCallHandler
+                    }
+
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, subject)
+                        putExtra(Intent.EXTRA_TEXT, content)
                     }
                     val chooser = Intent.createChooser(sendIntent, subject)
 

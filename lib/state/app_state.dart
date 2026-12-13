@@ -10,6 +10,7 @@ import '../models/exercise.dart';
 import '../models/training_plan.dart';
 import '../models/weight_entry.dart';
 import '../models/workout_session.dart';
+import '../services/backup.dart' as backup_service;
 import '../services/plan_builder.dart';
 import '../services/progression.dart';
 import '../services/reminders.dart';
@@ -72,6 +73,8 @@ class AppState extends ChangeNotifier {
   Level get level => _level;
   ThemeMode get themeMode => _themeMode;
   bool get voiceEnabled => _voiceEnabled;
+  DateTime? get levelChangedAt => _levelChangedAt;
+  DateTime? get adviceDismissedAt => _adviceDismissedAt;
   bool get hasProfile => _weightKg != null;
   DateTime get now => _clock();
   TrainingPlan? get plan => _plan;
@@ -81,6 +84,9 @@ class AppState extends ChangeNotifier {
 
   /// Urutan dibuat (terlama di depan).
   List<CustomWorkout> get customWorkouts => List.unmodifiable(_customWorkouts);
+
+  /// Pengaturan pengingat yang tersimpan eksplisit (atau `null` bila masih bawaan).
+  ReminderSettings? get savedReminder => _reminder;
 
   ReminderSettings get reminder =>
       _reminder ?? ReminderSettings.defaultsFor(_weeklyTargetDays);
@@ -445,6 +451,90 @@ class AppState extends ChangeNotifier {
     _putWeight(kg);
     notifyListeners();
     await _persistWeight();
+  }
+
+  // ---------------- Cadangan & pemulihan JSON ----------------
+
+  /// Ekspor seluruh data lokal menjadi teks JSON berversi skema Workin v3.
+  String exportBackupJson({bool pretty = true}) =>
+      backup_service.exportBackupJson(this, pretty: pretty);
+
+  /// Memulihkan seluruh state dari teks JSON cadangan tervalidasi, menyimpannya
+  /// ke [SharedPreferences], dan memperbarui jadwal pengingat.
+  ///
+  /// Melempar [backup_service.BackupValidationException] tanpa mengubah state
+  /// saat ini jika JSON tidak valid.
+  Future<backup_service.BackupPayload> restoreFromBackupJson(String raw) async {
+    final payload = backup_service.parseAndValidateBackupJson(raw);
+
+    _weightKg = payload.weightKg;
+    _weeklyTargetDays = payload.weeklyTargetDays;
+    _level = payload.level;
+    _themeMode = payload.themeMode;
+    _voiceEnabled = payload.voiceEnabled;
+    _levelChangedAt = payload.levelChangedAt;
+    _adviceDismissedAt = payload.adviceDismissedAt;
+    _plan = payload.plan;
+    _sessions = [...payload.sessions];
+    _customWorkouts = [...payload.customWorkouts];
+    _reminder = payload.reminder;
+    _weightLog = [...payload.weightLog];
+    _schemaVersion = currentSchemaVersion;
+
+    if (!_voiceEnabled) {
+      await speaker.stop();
+    }
+
+    notifyListeners();
+
+    if (_weightKg != null) {
+      await _prefs.setDouble(_weightKey, _weightKg!);
+    } else {
+      await _prefs.remove(_weightKey);
+    }
+    await _prefs.setInt(_targetKey, _weeklyTargetDays);
+    await _prefs.setString(_levelKey, _level.name);
+    await _prefs.setString(_themeKey, _themeMode.name);
+    await _prefs.setBool(_voiceKey, _voiceEnabled);
+
+    if (_levelChangedAt != null) {
+      await _prefs.setString(
+        _levelChangedKey,
+        _levelChangedAt!.toIso8601String(),
+      );
+    } else {
+      await _prefs.remove(_levelChangedKey);
+    }
+
+    if (_adviceDismissedAt != null) {
+      await _prefs.setString(
+        _adviceDismissedKey,
+        _adviceDismissedAt!.toIso8601String(),
+      );
+    } else {
+      await _prefs.remove(_adviceDismissedKey);
+    }
+
+    if (_plan != null) {
+      await _prefs.setString(_planKey, jsonEncode(_plan!.toJson()));
+    } else {
+      await _prefs.remove(_planKey);
+    }
+
+    await _saveSessions();
+    await _saveCustomWorkouts();
+    await _saveWeightLog();
+
+    if (_reminder != null) {
+      await _prefs.setString(_reminderKey, jsonEncode(_reminder!.toJson()));
+    } else {
+      await _prefs.remove(_reminderKey);
+    }
+
+    await _prefs.setInt(_schemaVersionKey, currentSchemaVersion);
+    await syncReminders();
+
+    return payload;
   }
 
   // ---------------- Ringkasan ----------------

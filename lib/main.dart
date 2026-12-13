@@ -37,7 +37,7 @@ class HomeWorkoutApp extends StatelessWidget {
         listenable: state,
         builder:
             (context, _) => MaterialApp(
-              title: 'Home Workout',
+              title: 'Workin',
               debugShowCheckedModeBanner: false,
               theme: buildAppTheme(Brightness.light),
               darkTheme: buildAppTheme(Brightness.dark),

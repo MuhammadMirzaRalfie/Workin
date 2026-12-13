@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../services/backup.dart';
 import '../services/reminders.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
@@ -200,6 +202,335 @@ class _ReminderSettingState extends State<ReminderSetting> {
             ),
           ],
         ],
+      ],
+    );
+  }
+}
+
+/// Bagian Cadangkan & Pulihkan Data (JSON lokal) di lembar Pengaturan.
+class BackupSetting extends StatelessWidget {
+  const BackupSetting({
+    super.key,
+    this.sharer = const MethodChannelBackupSharer(),
+  });
+
+  final BackupSharer sharer;
+
+  Future<void> _openExportDialog(BuildContext context) async {
+    final state = AppScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final jsonText = state.exportBackupJson();
+    final summary = _summaryLine(
+      sessions: state.sessions.length,
+      customWorkouts: state.customWorkouts.length,
+      weightLogs: state.weightLog.length,
+      hasPlan: state.plan != null,
+    );
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final textTheme = Theme.of(dialogContext).textTheme;
+        return AlertDialog(
+          title: const Text('Ekspor cadangan JSON'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Cadangan skema v$backupSchemaVersion berisi profil, jadwal, '
+                'riwayat sesi, rekor gerakan, latihan buatan, pengingat, dan '
+                'catatan berat.',
+                style: textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 12),
+              Text(summary, style: textTheme.bodySmall),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: jsonText));
+                  if (!dialogContext.mounted) return;
+                  Navigator.of(dialogContext).pop();
+                  messenger
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      const SnackBar(
+                        content: Text('Cadangan JSON disalin ke papan klip'),
+                      ),
+                    );
+                },
+                icon: const Icon(Icons.copy_rounded, size: 18),
+                label: const Text('Salin ke papan klip'),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: () async {
+                  final shared = await sharer.shareJson(
+                    jsonContent: jsonText,
+                    subject: 'Cadangan Data Workin (${formatShortDate(state.now)})',
+                  );
+                  if (!dialogContext.mounted) return;
+                  if (!shared) {
+                    await Clipboard.setData(ClipboardData(text: jsonText));
+                    if (!dialogContext.mounted) return;
+                    Navigator.of(dialogContext).pop();
+                    messenger
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        const SnackBar(
+                          content: Text('Cadangan JSON disalin ke papan klip'),
+                        ),
+                      );
+                    return;
+                  }
+                  Navigator.of(dialogContext).pop();
+                  messenger
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      const SnackBar(
+                        content: Text('Membuka dialog berbagi cadangan JSON'),
+                      ),
+                    );
+                },
+                icon: const Icon(Icons.ios_share_rounded, size: 18),
+                label: const Text('Bagikan teks JSON'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Tutup'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _openRestoreDialog(BuildContext context) async {
+    final state = AppScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final restored = await showDialog<BackupPayload>(
+      context: context,
+      builder: (_) => _RestoreBackupDialog(state: state),
+    );
+    if (restored == null || !context.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Data berhasil dipulihkan (${restored.sessionCount} sesi, '
+            '${restored.customWorkoutCount} latihan buatan)',
+          ),
+        ),
+      );
+  }
+
+  static String _summaryLine({
+    required int sessions,
+    required int customWorkouts,
+    required int weightLogs,
+    required bool hasPlan,
+  }) {
+    final parts = <String>[
+      '$sessions sesi',
+      '$customWorkouts latihan buatan',
+      '$weightLogs catatan berat',
+      if (hasPlan) 'rencana 4 minggu aktif',
+    ];
+    return parts.join(' · ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Cadangkan & pulihkan data', style: textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          'Simpan seluruh data lokal sebagai JSON atau pulihkan dari cadangan sebelumnya.',
+          style: textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+          ),
+          onPressed: () => _openExportDialog(context),
+          icon: const Icon(Icons.download_rounded, size: 18),
+          label: const Text('Ekspor cadangan JSON'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+          ),
+          onPressed: () => _openRestoreDialog(context),
+          icon: const Icon(Icons.restore_rounded, size: 18),
+          label: const Text('Pulihkan cadangan'),
+        ),
+      ],
+    );
+  }
+}
+
+class _RestoreBackupDialog extends StatefulWidget {
+  const _RestoreBackupDialog({required this.state});
+
+  final AppState state;
+
+  @override
+  State<_RestoreBackupDialog> createState() => _RestoreBackupDialogState();
+}
+
+class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
+  final _controller = TextEditingController();
+  String? _errorText;
+  bool _restoring = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pasteFromClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+    final text = data?.text;
+    if (text == null || text.trim().isEmpty) {
+      setState(() => _errorText = 'Papan klip kosong.');
+      return;
+    }
+    setState(() {
+      _controller.text = text;
+      _errorText = null;
+    });
+  }
+
+  Future<void> _submit() async {
+    final raw = _controller.text;
+    final BackupPayload preview;
+    try {
+      preview = parseAndValidateBackupJson(raw);
+    } on BackupValidationException catch (e) {
+      setState(() => _errorText = e.message);
+      return;
+    }
+
+    setState(() => _errorText = null);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (confirmContext) => AlertDialog(
+            title: const Text('Timpa data saat ini?'),
+            content: Text(
+              'Pemulihan akan mengganti seluruh data saat ini dengan cadangan '
+              'dari ${formatDateTime(preview.exportedAt)} '
+              '(${preview.sessionCount} sesi, '
+              '${preview.customWorkoutCount} latihan buatan, '
+              '${preview.weightLogCount} catatan berat).',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(confirmContext).pop(false),
+                child: const Text('Batal'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(confirmContext).pop(true),
+                child: const Text('Ya, pulihkan'),
+              ),
+            ],
+          ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _restoring = true);
+    try {
+      final restored = await widget.state.restoreFromBackupJson(raw);
+      if (!mounted) return;
+      Navigator.of(context).pop(restored);
+    } on BackupValidationException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _restoring = false;
+        _errorText = e.message;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final errorColor = Theme.of(context).colorScheme.error;
+
+    return AlertDialog(
+      title: const Text('Pulihkan cadangan'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Tempel teks JSON hasil ekspor Workin di bawah ini.',
+              style: textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _controller,
+              maxLines: 6,
+              minLines: 4,
+              onChanged: (_) {
+                if (_errorText != null) setState(() => _errorText = null);
+              },
+              decoration: const InputDecoration(
+                hintText: '{"app":"Workin","schemaVersion":3,...}',
+                alignLabelWithHint: true,
+              ),
+            ),
+            if (_errorText != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                _errorText!,
+                style: textTheme.bodySmall?.copyWith(color: errorColor),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: _restoring ? null : _pasteFromClipboard,
+                icon: const Icon(Icons.content_paste_rounded, size: 18),
+                label: const Text('Tempel dari papan klip'),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _restoring ? null : () => Navigator.of(context).pop(),
+          child: const Text('Batal'),
+        ),
+        TextButton(
+          onPressed: _restoring ? null : _submit,
+          child: const Text('Pulihkan cadangan'),
+        ),
       ],
     );
   }

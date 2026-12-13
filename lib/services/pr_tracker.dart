@@ -1,4 +1,58 @@
+import '../data/workout_library.dart';
+import '../models/exercise.dart';
 import '../models/workout_session.dart';
+
+/// Posisi sebuah gerakan pada tangga progresi (`easierId` / `harderId`).
+class ProgressionPosition {
+  const ProgressionPosition({required this.steps, required this.currentIndex});
+
+  /// Urutan gerakan dari variasi paling ringan hingga paling berat.
+  final List<Exercise> steps;
+
+  /// Indeks gerakan saat ini pada [steps].
+  final int currentIndex;
+
+  int get stepNumber => currentIndex + 1;
+  int get totalSteps => steps.length;
+  bool get hasLadder => steps.length > 1;
+  Exercise get current => steps[currentIndex];
+  Exercise? get easier => currentIndex > 0 ? steps[currentIndex - 1] : null;
+  Exercise? get harder =>
+      currentIndex < steps.length - 1 ? steps[currentIndex + 1] : null;
+  bool get isTop => harder == null;
+}
+
+/// Membangun posisi tangga progresi untuk gerakan ber-ID [exerciseId].
+///
+/// Mengembalikan `null` jika gerakan tidak ditemukan di pustaka.
+ProgressionPosition? progressionPositionFor(String exerciseId) {
+  final start = exerciseById(exerciseId);
+  if (start == null) return null;
+
+  // Telusuri ke bawah sampai variasi paling ringan (jaga agar bebas siklus).
+  final visitedBack = <String>{start.id};
+  var root = start;
+  while (root.easierId != null) {
+    final prev = exerciseById(root.easierId!);
+    if (prev == null || !visitedBack.add(prev.id)) break;
+    root = prev;
+  }
+
+  // Telusuri ke atas dari variasi paling ringan hingga paling berat.
+  final steps = <Exercise>[root];
+  final visitedForward = <String>{root.id};
+  var cursor = root;
+  while (cursor.harderId != null) {
+    final next = exerciseById(cursor.harderId!);
+    if (next == null || !visitedForward.add(next.id)) break;
+    steps.add(next);
+    cursor = next;
+  }
+
+  final index = steps.indexWhere((e) => e.id == exerciseId);
+  if (index < 0) return null;
+  return ProgressionPosition(steps: List.unmodifiable(steps), currentIndex: index);
+}
 
 /// Format nilai pencapaian (repetisi atau detik) dengan satuan menyatu.
 ///

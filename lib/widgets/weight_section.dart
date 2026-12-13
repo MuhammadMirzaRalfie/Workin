@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../state/app_state.dart';
+import '../theme.dart';
 import '../utils/format.dart';
 import 'metric.dart';
 import 'weight_chart.dart';
@@ -65,6 +66,7 @@ class WeightSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final log = AppScope.of(context).weightLog;
+    final p = context.palette;
     final textTheme = Theme.of(context).textTheme;
 
     final String change;
@@ -83,43 +85,63 @@ class WeightSection extends StatelessWidget {
           children: [
             Expanded(child: Text('Berat badan', style: textTheme.titleLarge)),
             TextButton.icon(
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
               onPressed: () => _log(context),
               icon: const Icon(Icons.add, size: 18),
               label: const Text('Catat berat'),
             ),
           ],
         ),
-        if (log.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(
-                child: Metric(
-                  value: formatKg(log.last.kg),
-                  unit: 'kg',
-                  label: 'terakhir, ${formatShortDate(log.last.date)}',
-                ),
-              ),
-              if (log.length > 1)
-                Expanded(
-                  child: Metric(
-                    value: change,
-                    unit: 'kg',
-                    label: 'sejak ${formatShortDate(log.first.date)}',
-                  ),
-                ),
-            ],
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: p.permukaan,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: p.garis),
           ),
-          const SizedBox(height: 16),
-          if (log.length > 1)
-            WeightChart(entries: log)
-          else
-            Text(
-              'Catat berat secara berkala, grafiknya muncul setelah ada 2 '
-              'catatan. Berat terbaru dipakai untuk menghitung kalori.',
-              style: textTheme.bodySmall,
-            ),
-        ],
+          child:
+              log.isEmpty
+                  ? Text(
+                    'Belum ada catatan berat badan. Catat berat terbarumu agar perkiraan kalori tetap akurat.',
+                    style: textTheme.bodyMedium?.copyWith(color: p.tintaPudar),
+                  )
+                  : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Metric(
+                              value: formatKg(log.last.kg),
+                              unit: 'kg',
+                              label:
+                                  'terakhir, ${formatShortDate(log.last.date)}',
+                            ),
+                          ),
+                          if (log.length > 1)
+                            Expanded(
+                              child: Metric(
+                                value: change,
+                                unit: 'kg',
+                                label:
+                                    'sejak ${formatShortDate(log.first.date)}',
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      if (log.length > 1)
+                        WeightChart(entries: log)
+                      else
+                        Text(
+                          'Catat berat secara berkala, grafiknya muncul setelah ada 2 '
+                          'catatan. Berat terbaru dipakai untuk menghitung kalori.',
+                          style: textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+        ),
       ],
     );
   }

@@ -6,6 +6,81 @@ import '../services/reminders.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../utils/format.dart';
+import 'workin_ui.dart';
+
+/// Baris pengaturan toggle bergaya atletis tanpa SwitchListTile generik.
+class _SettingToggleRow extends StatelessWidget {
+  const _SettingToggleRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onChanged(!value);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color:
+                    value
+                        ? p.matras.withValues(alpha: 0.14)
+                        : p.permukaanTinggi,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(
+                icon,
+                size: 20,
+                color: value ? p.matrasTeks : p.tintaPudar,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: textTheme.titleMedium),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: textTheme.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Switch(
+              value: value,
+              onChanged: (next) {
+                HapticFeedback.selectionClick();
+                onChanged(next);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// Nyala/mati panduan suara saat latihan.
 class VoiceSetting extends StatelessWidget {
@@ -14,12 +89,14 @@ class VoiceSetting extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
-    return SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: const Text('Panduan suara'),
-      subtitle: const Text(
-        'Menyebut gerakan, hitung mundur, dan "setengah jalan" saat latihan',
-      ),
+    return _SettingToggleRow(
+      icon:
+          state.voiceEnabled
+              ? Icons.volume_up_rounded
+              : Icons.volume_off_rounded,
+      title: 'Panduan suara',
+      subtitle:
+          'Menyebut gerakan, hitung mundur, dan "setengah jalan" saat latihan',
       value: state.voiceEnabled,
       onChanged: state.setVoiceEnabled,
     );
@@ -102,27 +179,33 @@ class _ReminderSettingState extends State<ReminderSetting> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Pengingat latihan'),
-          subtitle: Text(
-            r.enabled
-                ? '$days, pukul ${formatTime(r.hour, r.minute)}'
-                : 'Notifikasi kontekstual di hari dan jam pilihanmu',
-          ),
+        _SettingToggleRow(
+          icon: Icons.notifications_active_rounded,
+          title: 'Pengingat latihan',
+          subtitle:
+              r.enabled
+                  ? '$days, pukul ${formatTime(r.hour, r.minute)}'
+                  : 'Notifikasi kontekstual di hari dan jam pilihanmu',
           value: r.enabled,
           onChanged: (v) => _toggle(r, v),
         ),
-        if (_denied)
-          Text(
-            'Izin notifikasi ditolak. Aktifkan di pengaturan aplikasi di HP, '
-            'lalu coba lagi.',
-            style: textTheme.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.error,
+        if (_denied) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: p.bahaya.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Text(
+              'Izin notifikasi ditolak. Aktifkan di pengaturan aplikasi di HP, '
+              'lalu coba lagi.',
+              style: textTheme.bodySmall?.copyWith(color: p.bahaya),
             ),
           ),
+        ],
         if (r.enabled) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(
             'Otomatis dilewati jika kamu sudah selesai latihan hari itu.',
             style: textTheme.bodySmall,
@@ -130,34 +213,38 @@ class _ReminderSettingState extends State<ReminderSetting> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: Text('Jam latihan', style: textTheme.bodyMedium)),
+              Expanded(
+                child: Text(
+                  'Jam latihan',
+                  style: textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
               TextButton(
                 style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  backgroundColor: p.permukaanTinggi,
+                  minimumSize: const Size(64, 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
                 ),
                 onPressed: () => _pickTime(r, isStreak: false),
                 child: Text(
                   formatTime(r.hour, r.minute),
-                  style: numeralStyle(24, color: p.matrasTeks),
+                  style: numeralStyle(22, color: p.matrasTeks),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var d = 1; d <= 7; d++)
-                FilterChip(
-                  label: Text(dayShortNames[d - 1]),
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  showCheckmark: false,
-                  selected: r.weekdays.contains(d),
-                  onSelected: (_) => _toggleDay(r, d),
-                ),
-            ],
+          const SizedBox(height: 12),
+          WorkinWeekdayPicker(
+            selectedDays: r.weekdays,
+            onToggleDay: (d) => _toggleDay(r, d),
           ),
           if (state.plan != null) ...[
             const SizedBox(height: 8),
@@ -168,34 +255,45 @@ class _ReminderSettingState extends State<ReminderSetting> {
           ],
           const SizedBox(height: 16),
           const Divider(),
-          const SizedBox(height: 8),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Pengingat jaga streak'),
-            subtitle: Text(
-              r.streakReminderEnabled
-                  ? 'Pukul ${formatTime(r.streakHour, r.streakMinute)} jika jadwal hari ini belum selesai'
-                  : 'Pengingat malam opsional di hari jadwal latihan',
-            ),
+          const SizedBox(height: 10),
+          _SettingToggleRow(
+            icon: Icons.local_fire_department_rounded,
+            title: 'Pengingat jaga streak',
+            subtitle:
+                r.streakReminderEnabled
+                    ? 'Pukul ${formatTime(r.streakHour, r.streakMinute)} jika jadwal hari ini belum selesai'
+                    : 'Pengingat malam opsional di hari jadwal latihan',
             value: r.streakReminderEnabled,
             onChanged: (v) => _toggleStreak(r, v),
           ),
           if (r.streakReminderEnabled) ...[
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
-                  child: Text('Jam malam', style: textTheme.bodyMedium),
+                  child: Text(
+                    'Jam malam',
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
                 TextButton(
                   style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    backgroundColor: p.permukaanTinggi,
+                    minimumSize: const Size(64, 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
                   ),
                   onPressed: () => _pickTime(r, isStreak: true),
                   child: Text(
                     formatTime(r.streakHour, r.streakMinute),
-                    style: numeralStyle(24, color: p.matrasTeks),
+                    style: numeralStyle(22, color: p.matrasTeks),
                   ),
                 ),
               ],
@@ -207,7 +305,7 @@ class _ReminderSettingState extends State<ReminderSetting> {
   }
 }
 
-/// Bagian Cadangkan & Pulihkan Data (JSON lokal) di lembar Pengaturan.
+/// Bagian Cadangkan & Pulihkan Data (JSON lokal) di halaman Pengaturan.
 class BackupSetting extends StatelessWidget {
   const BackupSetting({
     super.key,
@@ -216,7 +314,7 @@ class BackupSetting extends StatelessWidget {
 
   final BackupSharer sharer;
 
-  Future<void> _openExportDialog(BuildContext context) async {
+  Future<void> _openExportSheet(BuildContext context) async {
     final state = AppScope.read(context);
     final messenger = ScaffoldMessenger.of(context);
     final jsonText = state.exportBackupJson();
@@ -227,59 +325,59 @@ class BackupSetting extends StatelessWidget {
       hasPlan: state.plan != null,
     );
 
-    await showDialog<void>(
+    await showModalBottomSheet<void>(
       context: context,
-      builder: (dialogContext) {
-        final textTheme = Theme.of(dialogContext).textTheme;
-        return AlertDialog(
-          title: const Text('Ekspor cadangan JSON'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Cadangan skema v$backupSchemaVersion berisi profil, jadwal, '
-                'riwayat sesi, rekor gerakan, latihan buatan, pengingat, dan '
-                'catatan berat.',
-                style: textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 12),
-              Text(summary, style: textTheme.bodySmall),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final p = sheetContext.palette;
+        final textTheme = Theme.of(sheetContext).textTheme;
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Ekspor cadangan JSON', style: textTheme.titleLarge),
+                const SizedBox(height: 6),
+                Text(
+                  'Cadangan skema v$backupSchemaVersion berisi profil, jadwal, '
+                  'riwayat sesi, rekor gerakan, latihan buatan, pengingat, dan '
+                  'catatan berat.',
+                  style: textTheme.bodyMedium?.copyWith(color: p.tintaPudar),
                 ),
-                onPressed: () async {
-                  await Clipboard.setData(ClipboardData(text: jsonText));
-                  if (!dialogContext.mounted) return;
-                  Navigator.of(dialogContext).pop();
-                  messenger
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      const SnackBar(
-                        content: Text('Cadangan JSON disalin ke papan klip'),
+                const SizedBox(height: 14),
+                WorkinCard(
+                  padding: const EdgeInsets.all(14),
+                  color: p.permukaanTinggi,
+                  borderColor: Colors.transparent,
+                  showShadow: false,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.inventory_2_outlined,
+                        size: 18,
+                        color: p.matrasTeks,
                       ),
-                    );
-                },
-                icon: const Icon(Icons.copy_rounded, size: 18),
-                label: const Text('Salin ke papan klip'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          summary,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: p.tinta,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                onPressed: () async {
-                  final shared = await sharer.shareJson(
-                    jsonContent: jsonText,
-                    subject: 'Cadangan Data Workin (${formatShortDate(state.now)})',
-                  );
-                  if (!dialogContext.mounted) return;
-                  if (!shared) {
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: jsonText));
-                    if (!dialogContext.mounted) return;
-                    Navigator.of(dialogContext).pop();
+                    if (!sheetContext.mounted) return;
+                    Navigator.of(sheetContext).pop();
                     messenger
                       ..hideCurrentSnackBar()
                       ..showSnackBar(
@@ -287,39 +385,59 @@ class BackupSetting extends StatelessWidget {
                           content: Text('Cadangan JSON disalin ke papan klip'),
                         ),
                       );
-                    return;
-                  }
-                  Navigator.of(dialogContext).pop();
-                  messenger
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      const SnackBar(
-                        content: Text('Membuka dialog berbagi cadangan JSON'),
-                      ),
+                  },
+                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  label: const Text('Salin ke papan klip'),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final shared = await sharer.shareJson(
+                      jsonContent: jsonText,
+                      subject:
+                          'Cadangan Data Workin (${formatShortDate(state.now)})',
                     );
-                },
-                icon: const Icon(Icons.ios_share_rounded, size: 18),
-                label: const Text('Bagikan teks JSON'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Tutup'),
+                    if (!sheetContext.mounted) return;
+                    if (!shared) {
+                      await Clipboard.setData(ClipboardData(text: jsonText));
+                      if (!sheetContext.mounted) return;
+                      Navigator.of(sheetContext).pop();
+                      messenger
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          const SnackBar(
+                            content: Text('Cadangan JSON disalin ke papan klip'),
+                          ),
+                        );
+                      return;
+                    }
+                    Navigator.of(sheetContext).pop();
+                    messenger
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        const SnackBar(
+                          content: Text('Membuka dialog berbagi cadangan JSON'),
+                        ),
+                      );
+                  },
+                  icon: const Icon(Icons.ios_share_rounded, size: 18),
+                  label: const Text('Bagikan teks JSON'),
+                ),
+              ],
             ),
-          ],
+          ),
         );
       },
     );
   }
 
-  Future<void> _openRestoreDialog(BuildContext context) async {
+  Future<void> _openRestoreSheet(BuildContext context) async {
     final state = AppScope.read(context);
     final messenger = ScaffoldMessenger.of(context);
-    final restored = await showDialog<BackupPayload>(
+    final restored = await showModalBottomSheet<BackupPayload>(
       context: context,
-      builder: (_) => _RestoreBackupDialog(state: state),
+      isScrollControlled: true,
+      builder: (_) => _RestoreBackupSheet(state: state),
     );
     if (restored == null || !context.mounted) return;
     messenger
@@ -351,6 +469,7 @@ class BackupSetting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final textTheme = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -361,22 +480,30 @@ class BackupSetting extends StatelessWidget {
           'Simpan seluruh data lokal sebagai JSON atau pulihkan dari cadangan sebelumnya.',
           style: textTheme.bodySmall,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(48),
           ),
-          onPressed: () => _openExportDialog(context),
-          icon: const Icon(Icons.download_rounded, size: 18),
+          onPressed: () => _openExportSheet(context),
+          icon: Icon(
+            Icons.download_rounded,
+            size: 18,
+            color: p.matrasTeks,
+          ),
           label: const Text('Ekspor cadangan JSON'),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(48),
           ),
-          onPressed: () => _openRestoreDialog(context),
-          icon: const Icon(Icons.restore_rounded, size: 18),
+          onPressed: () => _openRestoreSheet(context),
+          icon: Icon(
+            Icons.restore_rounded,
+            size: 18,
+            color: p.matrasTeks,
+          ),
           label: const Text('Pulihkan cadangan'),
         ),
       ],
@@ -384,18 +511,20 @@ class BackupSetting extends StatelessWidget {
   }
 }
 
-class _RestoreBackupDialog extends StatefulWidget {
-  const _RestoreBackupDialog({required this.state});
+/// Bottom sheet pemulihan 2 langkah (input -> preview ringkas) tanpa dialog-di-atas-dialog.
+class _RestoreBackupSheet extends StatefulWidget {
+  const _RestoreBackupSheet({required this.state});
 
   final AppState state;
 
   @override
-  State<_RestoreBackupDialog> createState() => _RestoreBackupDialogState();
+  State<_RestoreBackupSheet> createState() => _RestoreBackupSheetState();
 }
 
-class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
+class _RestoreBackupSheetState extends State<_RestoreBackupSheet> {
   final _controller = TextEditingController();
   String? _errorText;
+  BackupPayload? _preview;
   bool _restoring = false;
 
   @override
@@ -405,6 +534,7 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
   }
 
   Future<void> _pasteFromClipboard() async {
+    HapticFeedback.selectionClick();
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     if (!mounted) return;
     final text = data?.text;
@@ -418,53 +548,33 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
     });
   }
 
-  Future<void> _submit() async {
+  void _validateAndPreview() {
     final raw = _controller.text;
-    final BackupPayload preview;
     try {
-      preview = parseAndValidateBackupJson(raw);
+      final parsed = parseAndValidateBackupJson(raw);
+      HapticFeedback.selectionClick();
+      setState(() {
+        _errorText = null;
+        _preview = parsed;
+      });
     } on BackupValidationException catch (e) {
       setState(() => _errorText = e.message);
-      return;
     }
+  }
 
-    setState(() => _errorText = null);
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder:
-          (confirmContext) => AlertDialog(
-            title: const Text('Timpa data saat ini?'),
-            content: Text(
-              'Pemulihan akan mengganti seluruh data saat ini dengan cadangan '
-              'dari ${formatDateTime(preview.exportedAt)} '
-              '(${preview.sessionCount} sesi, '
-              '${preview.customWorkoutCount} latihan buatan, '
-              '${preview.weightLogCount} catatan berat).',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(confirmContext).pop(false),
-                child: const Text('Batal'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(confirmContext).pop(true),
-                child: const Text('Ya, pulihkan'),
-              ),
-            ],
-          ),
-    );
-    if (confirmed != true || !mounted) return;
-
+  Future<void> _confirmRestore() async {
+    final raw = _controller.text;
     setState(() => _restoring = true);
     try {
       final restored = await widget.state.restoreFromBackupJson(raw);
       if (!mounted) return;
+      HapticFeedback.mediumImpact();
       Navigator.of(context).pop(restored);
     } on BackupValidationException catch (e) {
       if (!mounted) return;
       setState(() {
         _restoring = false;
+        _preview = null;
         _errorText = e.message;
       });
     }
@@ -472,64 +582,203 @@ class _RestoreBackupDialogState extends State<_RestoreBackupDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     final textTheme = Theme.of(context).textTheme;
-    final errorColor = Theme.of(context).colorScheme.error;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final preview = _preview;
 
-    return AlertDialog(
-      title: const Text('Pulihkan cadangan'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Tempel teks JSON hasil ekspor Workin di bawah ini.',
-              style: textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _controller,
-              maxLines: 6,
-              minLines: 4,
-              onChanged: (_) {
-                if (_errorText != null) setState(() => _errorText = null);
-              },
-              decoration: const InputDecoration(
-                hintText: '{"app":"Workin","schemaVersion":3,...}',
-                alignLabelWithHint: true,
-              ),
-            ),
-            if (_errorText != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _errorText!,
-                style: textTheme.bodySmall?.copyWith(color: errorColor),
-              ),
-            ],
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                onPressed: _restoring ? null : _pasteFromClipboard,
-                icon: const Icon(Icons.content_paste_rounded, size: 18),
-                label: const Text('Tempel dari papan klip'),
-              ),
-            ),
-          ],
-        ),
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 8, 20, 24 + bottomInset),
+        child:
+            preview == null
+                ? _buildInputStep(p, textTheme)
+                : _buildPreviewStep(p, textTheme, preview),
       ),
-      actions: [
+    );
+  }
+
+  Widget _buildInputStep(AppPalette p, TextTheme textTheme) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Pulihkan cadangan', style: textTheme.titleLarge),
+        const SizedBox(height: 6),
+        Text(
+          'Tempel teks JSON hasil ekspor Workin di bawah ini untuk melihat ringkasan sebelum dipulihkan.',
+          style: textTheme.bodyMedium?.copyWith(color: p.tintaPudar),
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _controller,
+          maxLines: 5,
+          minLines: 4,
+          onChanged: (_) {
+            if (_errorText != null) setState(() => _errorText = null);
+          },
+          decoration: const InputDecoration(
+            hintText: '{"app":"Workin","schemaVersion":3,...}',
+            alignLabelWithHint: true,
+          ),
+        ),
+        if (_errorText != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: p.bahaya.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+            ),
+            child: Text(
+              _errorText!,
+              style: textTheme.bodySmall?.copyWith(color: p.bahaya),
+            ),
+          ),
+        ],
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(
+              backgroundColor: p.permukaanTinggi,
+              foregroundColor: p.tinta,
+              minimumSize: const Size(48, 42),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              shape: const StadiumBorder(),
+            ),
+            onPressed: _restoring ? null : _pasteFromClipboard,
+            icon: Icon(
+              Icons.content_paste_rounded,
+              size: 16,
+              color: p.matrasTeks,
+            ),
+            label: const Text('Tempel dari papan klip'),
+          ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: _restoring ? null : _validateAndPreview,
+          child: const Text('Pulihkan cadangan'),
+        ),
+        const SizedBox(height: 8),
         TextButton(
           onPressed: _restoring ? null : () => Navigator.of(context).pop(),
           child: const Text('Batal'),
         ),
-        TextButton(
-          onPressed: _restoring ? null : _submit,
-          child: const Text('Pulihkan cadangan'),
+      ],
+    );
+  }
+
+  Widget _buildPreviewStep(
+    AppPalette p,
+    TextTheme textTheme,
+    BackupPayload preview,
+  ) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: p.kunyit.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.restore_rounded, color: p.kunyit, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text('Timpa data saat ini?', style: textTheme.titleLarge),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Seluruh data di perangkat ini akan diganti dengan isi cadangan berikut:',
+          style: textTheme.bodyMedium?.copyWith(color: p.tintaPudar),
+        ),
+        const SizedBox(height: 14),
+        WorkinCard(
+          showShadow: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _PreviewMetaRow(
+                label: 'Waktu ekspor',
+                value: formatDateTime(preview.exportedAt),
+              ),
+              const SizedBox(height: 8),
+              const Divider(),
+              const SizedBox(height: 8),
+              _PreviewMetaRow(
+                label: 'Riwayat sesi',
+                value: '${preview.sessionCount} sesi',
+              ),
+              const SizedBox(height: 6),
+              _PreviewMetaRow(
+                label: 'Latihan buatan',
+                value: '${preview.customWorkoutCount} program',
+              ),
+              const SizedBox(height: 6),
+              _PreviewMetaRow(
+                label: 'Catatan berat',
+                value: '${preview.weightLogCount} catatan',
+              ),
+              if (preview.plan != null) ...[
+                const SizedBox(height: 6),
+                _PreviewMetaRow(
+                  label: 'Rencana aktif',
+                  value: preview.plan!.splitStyle.label,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: p.bahaya,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: _restoring ? null : _confirmRestore,
+          child: const Text('Ya, pulihkan'),
+        ),
+        const SizedBox(height: 10),
+        OutlinedButton(
+          onPressed:
+              _restoring ? null : () => setState(() => _preview = null),
+          child: const Text('Kembali'),
+        ),
+      ],
+    );
+  }
+}
+
+class _PreviewMetaRow extends StatelessWidget {
+  const _PreviewMetaRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: textTheme.bodySmall?.copyWith(color: p.tintaPudar),
+          ),
+        ),
+        Text(
+          value,
+          style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
       ],
     );

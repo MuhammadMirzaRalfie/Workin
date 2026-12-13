@@ -14,6 +14,7 @@ import '../services/stats.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../utils/format.dart';
+import '../widgets/workin_ui.dart';
 import 'plan_screen.dart';
 import 'program_detail_screen.dart';
 import 'workout_player_screen.dart';
@@ -47,6 +48,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   void _changeMonth(int delta, DateTime today) {
+    HapticFeedback.selectionClick();
     final nextMonth = DateTime(
       _visibleMonth.year,
       _visibleMonth.month + delta,
@@ -61,6 +63,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   void _jumpToToday(DateTime today) {
+    HapticFeedback.selectionClick();
     setState(() {
       _visibleMonth = DateTime(today.year, today.month, 1);
       _selectedDate = today;
@@ -68,6 +71,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   void _selectDate(DateTime date) {
+    HapticFeedback.selectionClick();
     setState(() {
       _selectedDate = startOfDay(date);
     });
@@ -151,7 +155,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
         final preview = events.take(3).toList();
         return SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -159,24 +163,20 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 const SizedBox(height: 4),
                 Text(subtitle, style: textTheme.bodySmall),
                 const SizedBox(height: 16),
-                Container(
+                WorkinCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
                   ),
-                  decoration: BoxDecoration(
-                    color: p.permukaan,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: p.garis),
-                  ),
+                  showShadow: false,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (var i = 0; i < preview.length; i++) ...[
                         if (i > 0) ...[
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                           const Divider(),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                         ],
                         Row(
                           children: [
@@ -200,21 +200,34 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 ],
                               ),
                             ),
-                            Text(
-                              '${preview[i].duration.inMinutes} mnt',
-                              style: textTheme.labelMedium?.copyWith(
-                                color: p.matrasTeks,
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: p.permukaanTinggi,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.pill,
+                                ),
+                              ),
+                              child: Text(
+                                '${preview[i].duration.inMinutes} mnt',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: p.matrasTeks,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ],
                       if (events.length > preview.length) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         const Divider(),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         Text(
-                          '+${events.length - preview.length} sesi lainnya dalam format .ics (RFC 5545)',
+                          '+${events.length - preview.length} sesi lainnya dalam format kalender .ics',
                           style: textTheme.bodySmall,
                         ),
                       ],
@@ -236,7 +249,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       Navigator.of(sheetContext).pop();
                       messenger.showSnackBar(
                         const SnackBar(
-                          content: Text('Format .ics disalin ke papan klip'),
+                          content: Text(
+                            'Format kalender .ics disalin ke papan klip',
+                          ),
                         ),
                       );
                       return;
@@ -246,7 +261,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   icon: const Icon(Icons.ios_share_rounded),
                   label: const Text('Bagikan jadwal .ics'),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: icsContent));
@@ -254,7 +269,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     Navigator.of(sheetContext).pop();
                     messenger.showSnackBar(
                       const SnackBar(
-                        content: Text('Format .ics disalin ke papan klip'),
+                        content: Text(
+                          'Format kalender .ics disalin ke papan klip',
+                        ),
                       ),
                     );
                   },
@@ -283,7 +300,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final today = startOfDay(state.now);
     final plan = state.plan;
     final planStatus = state.planStatus;
-    final hasActivePlan = plan != null && planStatus != null && !planStatus.isFinished;
+    final hasActivePlan =
+        plan != null && planStatus != null && !planStatus.isFinished;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     final monthStart = DateTime(_visibleMonth.year, _visibleMonth.month, 1);
@@ -327,6 +345,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final isSelectedToday = selectedKey == planDateKey(today);
     final isSelectedPast = _selectedDate.isBefore(today);
 
+    final statusBadgeLabel =
+        isSelectedToday
+            ? 'Hari ini'
+            : isSelectedPast
+            ? (selectedSessions.isNotEmpty ? 'Selesai' : 'Lalu')
+            : 'Mendatang';
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Kalender'),
@@ -344,145 +369,199 @@ class _CalendarScreenState extends State<CalendarScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          // Header navigasi bulan + tombol Hari ini.
+          // Header bulan seimbang: judul bold besar kiri, pill Hari ini + < > kanan.
           Row(
             children: [
-              IconButton(
-                tooltip: 'Bulan sebelumnya',
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                onPressed: () => _changeMonth(-1, today),
-                icon: const Icon(Icons.chevron_left_rounded),
-              ),
               Expanded(
-                child: Text(
-                  formatMonthYear(_visibleMonth),
-                  textAlign: TextAlign.center,
-                  style: textTheme.titleMedium,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    formatMonthYear(_visibleMonth),
+                    maxLines: 1,
+                    style: textTheme.headlineMedium?.copyWith(fontSize: 22),
+                  ),
                 ),
               ),
-              IconButton(
-                tooltip: 'Bulan berikutnya',
-                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                onPressed: () => _changeMonth(1, today),
-                icon: const Icon(Icons.chevron_right_rounded),
-              ),
+              const SizedBox(width: 8),
               TextButton(
                 style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  backgroundColor: p.permukaanTinggi,
+                  foregroundColor: p.matrasTeks,
+                  minimumSize: const Size(44, 40),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  shape: const StadiumBorder(),
+                  textStyle: textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 onPressed: () => _jumpToToday(today),
                 child: const Text('Hari ini'),
               ),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Bulan sebelumnya',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                style: IconButton.styleFrom(
+                  backgroundColor: p.permukaan,
+                  foregroundColor: p.tinta,
+                  side: BorderSide(color: p.garis),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () => _changeMonth(-1, today),
+                icon: const Icon(Icons.chevron_left_rounded, size: 22),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Bulan berikutnya',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                style: IconButton.styleFrom(
+                  backgroundColor: p.permukaan,
+                  foregroundColor: p.tinta,
+                  side: BorderSide(color: p.garis),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                onPressed: () => _changeMonth(1, today),
+                icon: const Icon(Icons.chevron_right_rounded, size: 22),
+              ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
 
-          // Grid bulanan dalam 1 kartu permukaan bersih.
-          Container(
-            padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
-            decoration: BoxDecoration(
-              color: p.permukaan,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: p.garis),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    for (final dayName in dayShortNames)
-                      Expanded(
-                        child: Center(
-                          child: Text(
-                            dayName,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: p.tintaPudar,
+          // Grid bulanan swipeable dalam WorkinCard bersih.
+          GestureDetector(
+            onHorizontalDragEnd: (details) {
+              final velocity = details.primaryVelocity;
+              if (velocity == null || velocity.abs() < 200) return;
+              if (velocity < 0) {
+                _changeMonth(1, today);
+              } else {
+                _changeMonth(-1, today);
+              }
+            },
+            child: WorkinCard(
+              padding: const EdgeInsets.fromLTRB(10, 14, 10, 14),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      for (final dayName in dayShortNames)
+                        Expanded(
+                          child: Center(
+                            child: Text(
+                              dayName,
+                              style: kickerStyle(
+                                context,
+                                color: p.tintaPudar,
+                              ).copyWith(letterSpacing: 0.4),
                             ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                _MonthGrid(
-                  monthStart: monthStart,
-                  daysInMonth: monthEnd.day,
-                  today: today,
-                  selectedDate: _selectedDate,
-                  sessionsByDate: sessionsByDate,
-                  scheduleByDate: scheduleByDate,
-                  focusForSession: _focusForSession,
-                  onSelectDate: _selectDate,
-                ),
-                const SizedBox(height: 12),
-                const Divider(),
-                const SizedBox(height: 10),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Wrap(
-                    spacing: 12,
-                    runSpacing: 6,
-                    children: [
-                      _LegendItem(
-                        marker: _DotMarker(color: p.focusFullBody),
-                        label: 'Selesai',
-                      ),
-                      _LegendItem(
-                        marker: Container(
-                          width: 12,
-                          height: 3,
-                          decoration: BoxDecoration(
-                            color: p.matrasTeks,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                        label: 'Jadwal',
-                      ),
-                      _LegendItem(
-                        marker: _DotMarker(color: p.air.withValues(alpha: 0.6)),
-                        label: 'Istirahat',
-                      ),
-                      _LegendItem(
-                        marker: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: p.kunyit.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(3),
-                            border: Border.all(color: p.kunyit, width: 1.5),
-                          ),
-                        ),
-                        label: 'Hari ini',
-                      ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  AnimatedSwitcher(
+                    duration:
+                        disableAnimations
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeOutCubic,
+                    child: _MonthGrid(
+                      key: ValueKey(
+                        '${monthStart.year}-${monthStart.month}',
+                      ),
+                      monthStart: monthStart,
+                      daysInMonth: monthEnd.day,
+                      today: today,
+                      selectedDate: _selectedDate,
+                      sessionsByDate: sessionsByDate,
+                      scheduleByDate: scheduleByDate,
+                      focusForSession: _focusForSession,
+                      onSelectDate: _selectDate,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Divider(),
+                  const SizedBox(height: 10),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Wrap(
+                      spacing: 14,
+                      runSpacing: 8,
+                      children: [
+                        _LegendItem(
+                          marker: _DotMarker(color: p.focusFullBody),
+                          label: 'Selesai',
+                        ),
+                        _LegendItem(
+                          marker: Container(
+                            width: 14,
+                            height: 3,
+                            decoration: BoxDecoration(
+                              color: p.matrasTeks,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                          label: 'Terjadwal',
+                        ),
+                        _LegendItem(
+                          marker: _DotMarker(color: p.air),
+                          label: 'Mobilitas',
+                        ),
+                        _LegendItem(
+                          marker: _DotMarker(color: p.bahaya),
+                          label: 'Terlewat',
+                        ),
+                        _LegendItem(
+                          marker: Container(
+                            width: 11,
+                            height: 11,
+                            decoration: BoxDecoration(
+                              color: p.kunyit.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: p.kunyit, width: 1.5),
+                            ),
+                          ),
+                          label: 'Hari ini',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
 
           const SizedBox(height: 24),
 
           // Header tanggal terpilih.
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  formatDayDate(_selectedDate),
-                  style: textTheme.titleLarge,
-                ),
+          WorkinSectionHeader(
+            title: formatDayDate(_selectedDate),
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color:
+                    isSelectedToday
+                        ? p.matras.withValues(alpha: 0.12)
+                        : p.permukaanTinggi,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
               ),
-              Text(
-                isSelectedToday
-                    ? 'Hari ini'
-                    : isSelectedPast
-                    ? (selectedSessions.isNotEmpty ? 'Selesai' : 'Lalu')
-                    : 'Mendatang',
-                style: textTheme.labelMedium?.copyWith(
+              child: Text(
+                statusBadgeLabel,
+                style: textTheme.labelSmall?.copyWith(
                   color: isSelectedToday ? p.matrasTeks : p.tintaPudar,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ],
+            ),
           ),
           const SizedBox(height: 12),
 
@@ -531,6 +610,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
 class _MonthGrid extends StatelessWidget {
   const _MonthGrid({
+    super.key,
     required this.monthStart,
     required this.daysInMonth,
     required this.today,
@@ -602,6 +682,7 @@ class _MonthGrid extends StatelessWidget {
     final dayPlan = scheduleByDate[key];
 
     final p = context.palette;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final textTheme = Theme.of(context).textTheme;
 
     // Warna titik kategori (maksimal 3 titik jika multi-sesi).
@@ -628,19 +709,21 @@ class _MonthGrid extends StatelessWidget {
         !dayPlan.isOutsidePlan &&
         dayPlan.status == DayPlanStatus.missedCatchUp;
 
-    final Color? bgColor =
+    // Hari selesai latihan punya tint lembut warna kategori; hari terpilih = p.matras.
+    final Color bgColor =
         isSelected
             ? p.matras
+            : completedColors.isNotEmpty
+            ? completedColors.first.withValues(alpha: isDark ? 0.22 : 0.12)
             : isToday
-            ? p.kunyit.withValues(alpha: 0.14)
-            : null;
+            ? p.kunyit.withValues(alpha: isDark ? 0.18 : 0.12)
+            : Colors.transparent;
 
-    final Border? border =
-        isSelected && isToday
-            ? Border.all(color: p.kunyit, width: 2)
-            : isToday
-            ? Border.all(color: p.kunyit, width: 1.5)
-            : null;
+    // Hari ini selalu punya ring kunyit tegas.
+    final BorderSide borderSide =
+        isToday
+            ? BorderSide(color: p.kunyit, width: isSelected ? 2 : 1.75)
+            : BorderSide.none;
 
     final textColor = isSelected ? p.onMatras : p.tinta;
 
@@ -649,6 +732,8 @@ class _MonthGrid extends StatelessWidget {
             ? '${daySessions.length} sesi selesai'
             : isUpcomingSplit
             ? 'Jadwal latihan'
+            : isMissedPast
+            ? 'Jadwal terlewat'
             : isRestDay
             ? 'Hari istirahat'
             : 'Tidak ada jadwal';
@@ -660,10 +745,10 @@ class _MonthGrid extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Material(
-          color: bgColor ?? Colors.transparent,
+          color: bgColor,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: border?.top ?? BorderSide.none,
+            borderRadius: BorderRadius.circular(12),
+            side: borderSide,
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -678,7 +763,7 @@ class _MonthGrid extends StatelessWidget {
                     style: textTheme.bodyMedium?.copyWith(
                       color: textColor,
                       fontWeight:
-                          isSelected || isToday
+                          isSelected || isToday || completedColors.isNotEmpty
                               ? FontWeight.w800
                               : FontWeight.w600,
                       height: 1.1,
@@ -693,23 +778,24 @@ class _MonthGrid extends StatelessWidget {
                               ? Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  for (var i = 0; i < completedColors.length; i++) ...[
-                                    if (i > 0) const SizedBox(width: 2),
+                                  for (
+                                    var i = 0;
+                                    i < completedColors.length;
+                                    i++
+                                  ) ...[
+                                    if (i > 0) const SizedBox(width: 2.5),
+                                    // Kontras tinggi: di atas p.matras wajib p.onMatras / p.kunyit.
                                     Container(
                                       width: 6,
                                       height: 6,
                                       decoration: BoxDecoration(
-                                        color: completedColors[i],
-                                        shape: BoxShape.circle,
-                                        border:
+                                        color:
                                             isSelected
-                                                ? Border.all(
-                                                  color: p.onMatras.withValues(
-                                                    alpha: 0.85,
-                                                  ),
-                                                  width: 0.8,
-                                                )
-                                                : null,
+                                                ? (i == 0
+                                                    ? p.kunyit
+                                                    : p.onMatras)
+                                                : completedColors[i],
+                                        shape: BoxShape.circle,
                                       ),
                                     ),
                                   ],
@@ -717,7 +803,7 @@ class _MonthGrid extends StatelessWidget {
                               )
                               : isUpcomingSplit
                               ? Container(
-                                width: 16,
+                                width: 14,
                                 height: 2.5,
                                 decoration: BoxDecoration(
                                   color: isSelected ? p.onMatras : p.matrasTeks,
@@ -726,22 +812,22 @@ class _MonthGrid extends StatelessWidget {
                               )
                               : isMissedPast
                               ? Container(
-                                width: 5,
-                                height: 5,
+                                width: 5.5,
+                                height: 5.5,
                                 decoration: BoxDecoration(
-                                  color: p.kunyit,
+                                  color: isSelected ? p.kunyit : p.bahaya,
                                   shape: BoxShape.circle,
                                 ),
                               )
                               : isRestDay
                               ? Container(
-                                width: 5,
-                                height: 5,
+                                width: 5.5,
+                                height: 5.5,
                                 decoration: BoxDecoration(
                                   color:
                                       isSelected
-                                          ? p.onMatras.withValues(alpha: 0.65)
-                                          : p.air.withValues(alpha: 0.6),
+                                          ? p.onMatras.withValues(alpha: 0.72)
+                                          : p.air,
                                   shape: BoxShape.circle,
                                 ),
                               )
@@ -809,21 +895,25 @@ class _SelectedDatePanel extends StatelessWidget {
     // 1. Sesi yang sudah selesai pada tanggal terpilih.
     if (sessions.isNotEmpty) {
       children.add(
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.permukaan,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: p.garis),
-          ),
+        WorkinCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                sessions.length == 1
-                    ? 'Sesi selesai'
-                    : '${sessions.length} sesi selesai',
-                style: textTheme.titleSmall?.copyWith(color: p.tintaPudar),
+              Row(
+                children: [
+                  Icon(
+                    Icons.check_circle_rounded,
+                    size: 16,
+                    color: p.matrasTeks,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    sessions.length == 1
+                        ? 'Sesi selesai'
+                        : '${sessions.length} sesi selesai',
+                    style: textTheme.titleSmall?.copyWith(color: p.matrasTeks),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               for (var i = 0; i < sessions.length; i++) ...[
@@ -858,16 +948,14 @@ class _SelectedDatePanel extends StatelessWidget {
 
     if (children.isEmpty) {
       children.add(
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: p.permukaan,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: p.garis),
-          ),
-          child: Text(
-            'Tidak ada catatan latihan pada tanggal ini.',
-            style: textTheme.bodyMedium?.copyWith(color: p.tintaPudar),
+        const WorkinCard(
+          padding: EdgeInsets.zero,
+          child: WorkinEmptyState(
+            icon: Icons.event_note_rounded,
+            title: 'Tidak ada catatan latihan',
+            description:
+                'Tidak ada sesi selesai atau jadwal latihan pada tanggal ini.',
+            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           ),
         ),
       );
@@ -895,7 +983,8 @@ class _SelectedDatePanel extends StatelessWidget {
         case DayPlanStatus.missedCatchUp:
           final program = activeDayPlan.program;
           if (program == null) return null;
-          final isMissedPast = isPast && activeDayPlan.status == DayPlanStatus.missedCatchUp;
+          final isMissedPast =
+              isPast && activeDayPlan.status == DayPlanStatus.missedCatchUp;
           final header =
               isMissedPast
                   ? 'Jadwal terlewat · Minggu ${activeDayPlan.weekNumber} dari 4'
@@ -904,7 +993,8 @@ class _SelectedDatePanel extends StatelessWidget {
             headerLabel: header,
             program: program,
             weightKg: weightKg,
-            accentColor: p.focusColor(program.focus),
+            accentColor:
+                isMissedPast ? p.bahaya : p.focusColor(program.focus),
             primaryButtonLabel: isMissedPast ? null : 'Mulai latihan',
             secondaryStartLabel: isMissedPast ? 'Kerjakan sekarang' : null,
             showExportButton: !isPast,
@@ -922,8 +1012,7 @@ class _SelectedDatePanel extends StatelessWidget {
               program: mobility,
               weightKg: weightKg,
               accentColor: p.focusColor(BodyFocus.mobility),
-              primaryButtonLabel:
-                  sessions.isEmpty ? 'Mulai latihan' : null,
+              primaryButtonLabel: sessions.isEmpty ? 'Mulai mobilitas' : null,
               secondaryStartLabel:
                   sessions.isNotEmpty ? 'Mulai mobilitas' : null,
               showExportButton: true,
@@ -934,24 +1023,20 @@ class _SelectedDatePanel extends StatelessWidget {
             );
           }
           if (sessions.isNotEmpty) return null;
-          return Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: p.permukaan,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: p.garis),
-            ),
+          return WorkinCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    _DotMarker(color: p.air),
-                    const SizedBox(width: 8),
-                    Text('Hari istirahat', style: textTheme.titleSmall),
+                    WorkinCategoryPill(
+                      label: 'Hari istirahat',
+                      color: p.air,
+                      compact: true,
+                    ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                   'Istirahat penuh membantu pemulihan otot sebelum sesi berikutnya.',
                   style: textTheme.bodySmall,
@@ -962,22 +1047,28 @@ class _SelectedDatePanel extends StatelessWidget {
 
         case DayPlanStatus.completed:
           if (isPast || sessions.isNotEmpty) return null;
-          return Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: p.permukaan,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: p.garis),
-            ),
-            child: Text(
-              'Target jadwal minggu ${activeDayPlan.weekNumber} sudah terpenuhi.',
-              style: textTheme.bodyMedium?.copyWith(color: p.tintaPudar),
+          return WorkinCard(
+            child: Row(
+              children: [
+                Icon(
+                  Icons.verified_rounded,
+                  size: 20,
+                  color: p.matrasTeks,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Target jadwal minggu ${activeDayPlan.weekNumber} sudah terpenuhi.',
+                    style: textTheme.bodyMedium?.copyWith(color: p.tintaPudar),
+                  ),
+                ),
+              ],
             ),
           );
       }
     }
 
-    // Tidak ada rencana aktif (atau di luar 4 minggu): tampilkan saran rotasi harian untuk hari ini/mendatang.
+    // Tidak ada rencana aktif (atau di luar 4 minggu): saran rotasi harian.
     if (isPast) return null;
     final suggested = state.programForDate(selectedDate);
     return _ProgramActionCard(
@@ -1017,7 +1108,6 @@ class _CompletedSessionRow extends StatelessWidget {
       '$minutes mnt (${formatClock(session.durationSeconds)})',
       '${formatNumber(session.calories)} kkal',
       '${session.exercisesDone} gerakan',
-      if (prCount > 0) '$prCount PR baru',
     ].join(' · ');
 
     return Column(
@@ -1025,26 +1115,52 @@ class _CompletedSessionRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            _DotMarker(color: p.focusColor(focus)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                focus.label,
-                style: textTheme.labelMedium?.copyWith(
-                  color: p.focusColor(focus),
-                ),
-              ),
-            ),
+            WorkinCategoryPill.focus(focus, palette: p, compact: true),
+            const Spacer(),
             Text(
               formatTime(session.startedAt.hour, session.startedAt.minute),
               style: textTheme.bodySmall,
             ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 8),
         Text(session.programName, style: textTheme.titleMedium),
         const SizedBox(height: 4),
-        Text(details, style: textTheme.bodySmall),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(details, style: textTheme.bodySmall),
+            if (prCount > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: p.kunyit.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.emoji_events_rounded,
+                      size: 12,
+                      color: p.kunyit,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$prCount PR baru',
+                      style: textTheme.labelSmall?.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: p.tinta,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -1084,18 +1200,12 @@ class _ProgramActionCard extends StatelessWidget {
     final p = context.palette;
     final textTheme = Theme.of(context).textTheme;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: p.permukaan,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: p.garis),
-      ),
+    return WorkinCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InkWell(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             onTap: onOpenDetail,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1109,6 +1219,7 @@ class _ProgramActionCard extends StatelessWidget {
                         headerLabel,
                         style: textTheme.labelMedium?.copyWith(
                           color: accentColor,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
@@ -1119,14 +1230,26 @@ class _ProgramActionCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(program.name, style: textTheme.titleLarge),
-                const SizedBox(height: 4),
-                Text(
-                  '${program.totalMinutes} mnt · '
-                  '${formatNumber(program.estimateCalories(weightKg))} kkal · '
-                  '${program.focus.label} · ${program.level.label}',
-                  style: textTheme.bodySmall,
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    WorkinCategoryPill.focus(
+                      program.focus,
+                      palette: p,
+                      compact: true,
+                    ),
+                    Text(
+                      '${program.totalMinutes} mnt · '
+                      '${formatNumber(program.estimateCalories(weightKg))} kkal · '
+                      '${program.level.label}',
+                      style: textTheme.bodySmall,
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1146,22 +1269,52 @@ class _ProgramActionCard extends StatelessWidget {
               label: Text(secondaryStartLabel!),
             ),
           ],
-          if (showExportButton) ...[
+          if (showExportButton ||
+              (footerActionLabel != null && onFooterAction != null)) ...[
             const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: onExport,
-              icon: const Icon(Icons.event_outlined),
-              label: const Text('Ekspor ke kalender'),
-            ),
-          ],
-          if (footerActionLabel != null && onFooterAction != null) ...[
-            const SizedBox(height: 4),
-            Center(
-              child: TextButton(
-                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                onPressed: onFooterAction,
-                child: Text(footerActionLabel!),
-              ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (showExportButton)
+                  Tooltip(
+                    message: 'Ekspor ke kalender',
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        backgroundColor: p.permukaanTinggi,
+                        foregroundColor: p.tinta,
+                        minimumSize: const Size(44, 40),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        shape: const StadiumBorder(),
+                        textStyle: textTheme.labelMedium?.copyWith(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      onPressed: onExport,
+                      icon: Icon(
+                        Icons.event_outlined,
+                        size: 16,
+                        color: p.matrasTeks,
+                      ),
+                      label: const Text('Ekspor ke kalender'),
+                    ),
+                  ),
+                if (footerActionLabel != null && onFooterAction != null)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(44, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                    ),
+                    onPressed: onFooterAction,
+                    child: Text(footerActionLabel!),
+                  ),
+              ],
             ),
           ],
         ],

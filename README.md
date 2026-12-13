@@ -60,9 +60,9 @@ tersimpan lokal di HP: tanpa akun, tanpa server.
 |---|---|---|---|
 | <img src="docs/screenshots/daftar-latihan.png" width="180"> | <img src="docs/screenshots/detail-program.png" width="180"> | <img src="docs/screenshots/program-4-minggu.png" width="180"> | <img src="docs/screenshots/latihan-buatan.png" width="180"> |
 
-| Ringkasan latihan | Progres & berat badan | Pengaturan |
-|---|---|---|
-| <img src="docs/screenshots/ringkasan-gelap.png" width="180"> | <img src="docs/screenshots/progres-berat.png" width="180"> | <img src="docs/screenshots/pengaturan-gelap.png" width="180"> |
+| Ringkasan latihan | Kalender | Progres & berat badan | Pengaturan |
+|---|---|---|---|
+| <img src="docs/screenshots/ringkasan-gelap.png" width="180"> | <img src="docs/screenshots/kalender.png" width="180"> | <img src="docs/screenshots/progres-berat.png" width="180"> | <img src="docs/screenshots/pengaturan-gelap.png" width="180"> |
 
 ## Menjalankan
 
@@ -70,7 +70,7 @@ Butuh Flutter 3.29 (Dart 3.7) dan Android SDK.
 
 ```bash
 flutter pub get
-flutter test             # 114 tes logika & tampilan
+flutter test             # 130 tes logika & tampilan
 flutter run              # HP Android / emulator terhubung
 flutter build apk        # APK di build/app/outputs/flutter-apk/
 ```

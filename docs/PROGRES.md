@@ -17,14 +17,15 @@ jaga streak, progress tracker hybrid (streak, tren mingguan/bulanan,
 keseimbangan otot 7/30 hari, PR & tangga progresi), backup/restore JSON lokal
 tervalidasi, serta identitas & adaptive icon Android **Workin**.
 
-Status verifikasi akhir v3:
+Status verifikasi akhir v3 (pasca perombakan UI anti-slop `ui-ux-pro-max`):
 - `flutter analyze`: **0 issues**
-- `flutter test`: **114 tes lolos (100%)**
+- `flutter test`: **130 tes lolos (100%)**
 - `flutter build apk --release`: **berhasil**
-  (`build/app/outputs/flutter-apk/app-release.apk`, **22,8 MB** / 23.878.152 byte)
-- Audit desain anti-slop (`.scratch/workin-v3/design-system-antislop.md`):
-  **lolos** (zero violet/neon, padding 20px konsisten, 1 gaya kartu, mode terang
-  & gelap bersih, nol overflow di 360dp).
+  (`build/app/outputs/flutter-apk/app-release.apk`, **22,9 MB**)
+- Sistem desain induk (`design-system/workin/MASTER.md`): hierarki permukaan
+  3-tingkat (*Studio Mineral* & *Obsidian Forest*), `workin_ui.dart`, custom
+  `WorkinBottomDock`, perbaikan 4 bug visual/kontras, verifikasi visual seluruh
+  layar mode terang & gelap.
 
 Repo: https://github.com/MuhammadMirzaRalfie/Workin (branch `main`).
 
@@ -111,3 +112,4 @@ Spec induk: GitHub Issue **#1** (`.scratch/workin-v3/spec.md`) | Blueprint: [BLU
 | 10 Des 2026 | Brainstorming & kunci rancangan v3, setup `AGENTS.md` + `docs/agents/`, buat spec/tiket v3 & `docs/BLUEPRINT.pdf` |
 | 12 Des 2026 | Pindah issue tracker agent skills ke GitHub Issues + buat label triage; pasang Android SDK & build APK release lolos (22,4 MB) |
 | 13 Des 2026 | Implementasi penuh Workin v3 Fase 1–5 (114 tes lolos, 0 issues analyze, APK release 22,8 MB dengan identitas & adaptive icon Workin) |
+| 14 Des 2026 | Audit & perombakan total UI anti-slop berbasis `ui-ux-pro-max` (`MASTER.md`, tema 3-tingkat, `workin_ui.dart`, `WorkinBottomDock`, `SettingsScreen`, perbaikan 4 bug visual/kontras, pembaruan screenshot v3, 130/130 tes lolos, APK 22,9 MB) |

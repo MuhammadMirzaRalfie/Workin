@@ -282,7 +282,7 @@ class _ProgramHero extends StatelessWidget {
                 child: _KpiCell(
                   value: '${program.rounds}×$perRound',
                   unit: '',
-                  label: 'Putaran × gerak',
+                  label: 'Set × gerak',
                 ),
               ),
             ],

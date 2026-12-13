@@ -294,13 +294,49 @@ class AppState extends ChangeNotifier {
 
   // ---------------- Program 4 minggu ----------------
 
-  /// Mulai rencana baru hari ini (menggantikan rencana lama).
-  Future<void> startPlan({Level? level}) async {
+  /// Mulai rencana baru hari ini (atau perbarui jadwal saat [preserveProgress]
+  /// bernilai `true`).
+  Future<void> startPlan({
+    Level? level,
+    SplitStyle? splitStyle,
+    List<int>? trainingDays,
+    Map<int, BodyFocus>? customDayFocus,
+    bool offerRestDayMobility = true,
+    bool preserveProgress = false,
+  }) async {
+    final existing = _plan;
+    final effectiveDays =
+        trainingDays != null && trainingDays.isNotEmpty
+            ? normalizeTrainingDays(trainingDays)
+            : defaultTrainingDaysFor(planSessionsFor(_weeklyTargetDays));
     _plan = TrainingPlan(
-      startedOn: startOfDay(now),
+      startedOn:
+          preserveProgress && existing != null
+              ? existing.startedOn
+              : startOfDay(now),
       level: level ?? _level,
-      sessionsPerWeek: planSessionsFor(_weeklyTargetDays),
+      sessionsPerWeek: effectiveDays.length,
+      splitStyle: splitStyle ?? SplitStyle.hybrid,
+      trainingDays: effectiveDays,
+      customDayFocus: customDayFocus ?? const {},
+      offerRestDayMobility: offerRestDayMobility,
+      skippedDates:
+          preserveProgress && existing != null
+              ? existing.skippedDates
+              : const [],
     );
+    notifyListeners();
+    await _prefs.setString(_planKey, jsonEncode(_plan!.toJson()));
+  }
+
+  /// Tandai sesi terlewat pada [date] sebagai dilewati agar tidak muncul lagi
+  /// pada mekanisme catch-up tanpa menggeser jadwal minggu berjalan.
+  Future<void> skipMissedPlanDay(DateTime date) async {
+    final current = _plan;
+    if (current == null) return;
+    final updated = current.withSkippedDate(date);
+    if (updated.skippedDates.length == current.skippedDates.length) return;
+    _plan = updated;
     notifyListeners();
     await _prefs.setString(_planKey, jsonEncode(_plan!.toJson()));
   }
@@ -313,6 +349,16 @@ class AppState extends ChangeNotifier {
 
   PlanStatus? get planStatus =>
       _plan == null ? null : computePlanStatus(_plan!, _sessions, now);
+
+  /// Jadwal rencana aktif untuk hari ini, atau `null` jika tidak ada rencana
+  /// aktif atau rencana 4 minggu sudah selesai.
+  ScheduledDay? get todayDayPlan {
+    final current = _plan;
+    if (current == null) return null;
+    final status = planStatus;
+    if (status == null || status.isFinished) return null;
+    return dayPlanForDate(current, _sessions, now, now: now);
+  }
 
   // ---------------- Latihan buatan ----------------
 
